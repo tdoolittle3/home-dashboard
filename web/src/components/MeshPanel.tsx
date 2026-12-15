@@ -110,6 +110,12 @@ export function MeshPanel({ title, mesh, maxMessages = 20 }: MeshPanelProps) {
   // null = nothing loaded/decided yet; see the first-snapshot effect below.
   const [seen, setSeen] = useState<Seen | null>(null);
   const feedRef = useRef<HTMLUListElement>(null);
+  // One selection shared by the roster and the map: picking a node in either
+  // highlights it in both, and opens the other's fold so the highlight shows.
+  const [selected, setSelected] = useState<number | null>(null);
+  const [nodesOpen, setNodesOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const rowRefs = useRef(new Map<number, HTMLLIElement>());
 
   const channels = mesh?.channels ?? [];
   const active = picked !== null && channels.includes(picked) ? picked : channels[0] ?? '';
@@ -157,6 +163,16 @@ export function MeshPanel({ title, mesh, maxMessages = 20 }: MeshPanelProps) {
     if (feed) feed.scrollTop = feed.scrollHeight;
   }, [messages.length, active]);
 
+  // A node picked on the map may be far down the roster; bring its row into
+  // view once the fold has had time to open.
+  useEffect(() => {
+    if (selected === null) return;
+    const timer = setTimeout(() => {
+      rowRefs.current.get(selected)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 320);
+    return () => clearTimeout(timer);
+  }, [selected]);
+
   if (!mesh) {
     return (
       <Panel title={title} aside="not configured">
@@ -174,6 +190,16 @@ export function MeshPanel({ title, mesh, maxMessages = 20 }: MeshPanelProps) {
   // Sendable = the server knows this channel's TX index (learned from uplink
   // traffic, or configured for the home channel) and has a gateway node.
   const canSendHere = mesh.sendable.includes(active);
+
+  const pickFromRoster = (node: MeshNode): void => {
+    const next = selected === node.num ? null : node.num;
+    setSelected(next);
+    if (next !== null && hasFix(node)) setMapOpen(true);
+  };
+  const pickFromMap = (num: number): void => {
+    setSelected(num);
+    setNodesOpen(true);
+  };
 
   const unread = (name: string): number =>
     seen === null || name === active
@@ -328,13 +354,40 @@ export function MeshPanel({ title, mesh, maxMessages = 20 }: MeshPanelProps) {
       ) : null}
 
       {mesh.nodes.length > 0 ? (
-        <Collapsible label={`${mesh.nodes.length} ${mesh.nodes.length === 1 ? 'node' : 'nodes'}`}>
+        <Collapsible
+          label={`${mesh.nodes.length} ${mesh.nodes.length === 1 ? 'node' : 'nodes'}`}
+          open={nodesOpen}
+          onOpenChange={setNodesOpen}
+        >
           <ul className="rows rows--tight mesh__nodes">
             {mesh.nodes.map((node) => (
-              <li key={node.num} className="row" title={nodeDetail(node) || undefined}>
+              <li
+                key={node.num}
+                ref={(element) => {
+                  if (element) rowRefs.current.set(node.num, element);
+                  else rowRefs.current.delete(node.num);
+                }}
+                className={node.num === selected ? 'row mesh__node mesh__node--selected' : 'row mesh__node'}
+                title={nodeDetail(node) || undefined}
+                role="button"
+                tabIndex={0}
+                aria-pressed={node.num === selected}
+                onClick={() => pickFromRoster(node)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    pickFromRoster(node);
+                  }
+                }}
+              >
                 <span className="row__label">
                   {nodeLabel(node)}
                   {node.num === mesh.gatewayNode ? <span className="badge">gateway</span> : null}
+                  {hasFix(node) ? (
+                    <span className="mesh__node-pin" title="On the map" aria-label="on the map">
+                      ◎
+                    </span>
+                  ) : null}
                 </span>
                 <span className="row__value">{nodeMeta(node, homeNode) || '—'}</span>
                 <span className="row__meta">{lastHeard(node)}</span>
@@ -344,10 +397,15 @@ export function MeshPanel({ title, mesh, maxMessages = 20 }: MeshPanelProps) {
         </Collapsible>
       ) : null}
 
-      {/* One dot alone says nothing about range or direction. */}
-      {positioned >= 2 ? (
-        <Collapsible label={`map · ${positioned} positioned`}>
-          <MeshMap nodes={mesh.nodes} homeNode={mesh.gatewayNode} />
+      {positioned >= 1 ? (
+        <Collapsible label={`map · ${positioned} positioned`} open={mapOpen} onOpenChange={setMapOpen}>
+          <MeshMap
+            nodes={mesh.nodes}
+            homeNode={mesh.gatewayNode}
+            selected={selected}
+            onSelect={pickFromMap}
+            visible={mapOpen}
+          />
         </Collapsible>
       ) : null}
     </Panel>
