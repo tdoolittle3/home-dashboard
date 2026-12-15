@@ -16,5 +16,11 @@ services:
     volumes:
       # Edit panels without rebuilding the image; restart to pick them up.
       - ./config/dashboard.json:/app/config/dashboard.json:ro
+      # Mesh feed + node roster (MESH_STATE_FILE); without it they reset on
+      # every image rebuild.
+      - dashboard-data:/app/data
     environment:
       DASHBOARD_CONFIG: /app/config/dashboard.json
+
+volumes:
+  dashboard-data:

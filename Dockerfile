@@ -19,6 +19,11 @@ WORKDIR /app
 # Copying the pruned tree wholesale keeps npm's hoisted workspace layout intact.
 COPY --from=build /app /app
 
+# The one writable path: mesh feed + roster live here so they survive a
+# restart. Mount a named volume on /app/data or every redeploy starts empty.
+RUN mkdir -p /app/data && chown node:node /app/data
+ENV MESH_STATE_FILE=/app/data/mesh-state.json
+
 USER node
 EXPOSE 8099
 

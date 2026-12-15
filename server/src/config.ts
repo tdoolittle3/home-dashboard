@@ -262,6 +262,10 @@ export interface AppConfig {
     channel: string;
     channelIndex: number | null;
     gatewayNode: number | null;
+    /** MESH_STATE_FILE: feed + roster survive restarts when set. */
+    stateFile: string | null;
+    /** MESH_NTFY_URL + MESH_NTFY_TOPIC: home-channel texts are pushed to ntfy. */
+    ntfy: { url: string; topic: string; token: string | null } | null;
   } | null;
   sourceTtlMs: number;
   sourcePushMs: number;
@@ -322,12 +326,26 @@ function loadMesh(): AppConfig['mesh'] {
     return parsed;
   };
 
+  const ntfyUrl = optional('MESH_NTFY_URL');
+  const ntfyTopic = optional('MESH_NTFY_TOPIC');
+  if (ntfyUrl && !/^https?:\/\//.test(ntfyUrl)) {
+    throw new Error('MESH_NTFY_URL must start with http:// or https://');
+  }
+  if (ntfyUrl && (!ntfyTopic || !MESH_CHANNEL_NAME.test(ntfyTopic))) {
+    throw new Error('MESH_NTFY_URL is set, so MESH_NTFY_TOPIC must be the topic name ([A-Za-z0-9_-]+)');
+  }
+
   return {
     mqttUrl,
     rootTopic: stripTrailingSlash(optional('MESH_ROOT_TOPIC') ?? 'msh/US'),
     channel,
     channelIndex: intOrNull('MESH_CHANNEL_INDEX', 0),
     gatewayNode: intOrNull('MESH_GATEWAY_NODE', 1),
+    stateFile: optional('MESH_STATE_FILE'),
+    ntfy:
+      ntfyUrl && ntfyTopic
+        ? { url: stripTrailingSlash(ntfyUrl), topic: ntfyTopic, token: optional('MESH_NTFY_TOKEN') }
+        : null,
   };
 }
 

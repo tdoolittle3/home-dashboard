@@ -364,6 +364,11 @@ export interface MeshMessage {
   text: string;
   /** True for messages sent from this dashboard rather than heard over the mesh. */
   viaDashboard: boolean;
+  /**
+   * Dashboard sends only: confirmed once the gateway echoes its transmission,
+   * unconfirmed when no echo came. Null for everything heard over the mesh.
+   */
+  delivery: 'pending' | 'confirmed' | 'unconfirmed' | null;
 }
 
 export interface MeshNode {
@@ -375,6 +380,15 @@ export interface MeshNode {
   voltage: number | null;
   snr: number | null;
   rssi: number | null;
+  /** Hops to the gateway on the newest packet; 0 = heard directly. */
+  hopsAway: number | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** Metres. */
+  altitude: number | null;
+  /** Celsius / percent. */
+  temperature: number | null;
+  relativeHumidity: number | null;
   /** Epoch seconds of the newest packet seen from this node. */
   lastHeard: number;
 }
@@ -384,6 +398,8 @@ export interface MeshStatus {
   connected: boolean;
   /** The gateway node's retained stat topic; null until the first frame arrives. */
   gatewayOnline: boolean | null;
+  /** Epoch seconds of the gateway's newest uplinked frame - proof of life when the stat frame is gone. */
+  lastUplink: number | null;
   lastError: string | null;
 }
 
@@ -391,6 +407,8 @@ export interface MeshSummary {
   status: MeshStatus;
   /** The home channel - the one sends go out on. */
   channel: string;
+  /** The gateway's node number when configured. */
+  gatewayNode: number | null;
   /** Every channel heard on the uplink, home channel last. Always non-empty. */
   channels: string[];
   /** The subset of `channels` sends can go out on (TX index known + gateway configured). */
