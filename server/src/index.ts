@@ -6,6 +6,7 @@ import Fastify from 'fastify';
 import { loadConfig } from './config.js';
 import { HaClient } from './ha/client.js';
 import { MeshClient } from './mesh/client.js';
+import { registerMeshNotifier } from './mesh/notify.js';
 import { registerAdsbRoutes } from './routes/adsb.js';
 import { registerApiRoutes } from './routes/api.js';
 import { registerHostRoutes } from './routes/host.js';
@@ -44,12 +45,14 @@ async function main(): Promise<void> {
     else app.log.warn({ err: extra }, message);
   });
 
-  const mesh = config.mesh
-    ? new MeshClient(config.mesh, (message, extra) => {
-        if (extra === undefined) app.log.info(message);
-        else app.log.warn({ err: extra }, message);
-      })
-    : null;
+  const meshLog = (message: string, extra?: unknown): void => {
+    if (extra === undefined) app.log.info(message);
+    else app.log.warn({ err: extra }, message);
+  };
+  const mesh = config.mesh ? new MeshClient(config.mesh, meshLog) : null;
+  if (mesh && config.mesh?.ntfy) {
+    registerMeshNotifier(mesh, config.mesh.ntfy, config.mesh, meshLog);
+  }
 
   const snapshots = new SnapshotBuilder(config, ha, mesh);
 

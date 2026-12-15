@@ -194,6 +194,23 @@ describe('loadConfig', () => {
       channel: 'homemesh',
       gatewayNode: 12345,
       channelIndex: null,
+      stateFile: null,
+      ntfy: null,
+    });
+  });
+
+  it('validates the optional mesh state file and ntfy settings', () => {
+    process.env['MESH_MQTT_URL'] = 'mqtt://broker:1883';
+    process.env['MESH_CHANNEL'] = 'homemesh';
+    process.env['MESH_STATE_FILE'] = '/app/data/mesh-state.json';
+    process.env['MESH_NTFY_URL'] = 'ntfy.local';
+    expect(() => load({ panels: [] })).toThrow(/MESH_NTFY_URL/);
+    process.env['MESH_NTFY_URL'] = 'http://ntfy.local:8090/';
+    expect(() => load({ panels: [] })).toThrow(/MESH_NTFY_TOPIC/);
+    process.env['MESH_NTFY_TOPIC'] = 'ladybird-house';
+    expect(load({ panels: [] }).mesh).toMatchObject({
+      stateFile: '/app/data/mesh-state.json',
+      ntfy: { url: 'http://ntfy.local:8090', topic: 'ladybird-house', token: null },
     });
   });
 });
