@@ -5,6 +5,12 @@ interface MicFabProps {
   disabled: boolean;
   /** The chat overlay is open; the button climbs above its composer row. */
   raised: boolean;
+  /** A spoken reply is playing; a stop control shows beside the button. */
+  speaking: boolean;
+  /** Every press, inside the gesture: cancels speech and unlocks audio playback. */
+  onPress: () => void;
+  /** The visible stop control was pressed. */
+  onStopSpeaking: () => void;
   /** A quick tap: open the typed chat. */
   onTap: () => void;
   /** A finished hold: the final transcript, ready to send as a chat turn. */
@@ -77,7 +83,7 @@ function MicGlyph() {
  * tends not to) fails once and turns interim off for the rest of that hold -
  * the animation stays, the transcript arrives on release.
  */
-export function MicFab({ disabled, raised, onTap, onTranscript }: MicFabProps) {
+export function MicFab({ disabled, raised, speaking, onPress, onStopSpeaking, onTap, onTranscript }: MicFabProps) {
   const [phase, setPhase] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [interim, setInterim] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -255,6 +261,7 @@ export function MicFab({ disabled, raised, onTap, onTranscript }: MicFabProps) {
   }
 
   function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
+    onPress();
     if (pressedRef.current || phase !== 'idle') return;
     // Keep the release on this button even if the finger drifts off it.
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -297,6 +304,19 @@ export function MicFab({ disabled, raised, onTap, onTranscript }: MicFabProps) {
             {notice ?? (interim || (phase === 'transcribing' ? 'Transcribing…' : 'Listening…'))}
           </p>
         </div>
+      ) : null}
+      {speaking ? (
+        <button
+          type="button"
+          className={`micfab-stop${raised ? ' micfab-stop--raised' : ''}`}
+          onClick={onStopSpeaking}
+          aria-label="Stop speaking"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <rect x="5" y="5" width="14" height="14" rx="2" />
+          </svg>
+          Stop
+        </button>
       ) : null}
       <button
         type="button"

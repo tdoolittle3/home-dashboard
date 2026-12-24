@@ -18,7 +18,7 @@ interface AssistantModalProps {
  * stripped: the modal shows it dimmed until the first answer token, then it
  * goes away.
  */
-function splitThink(raw: string): { thinking: string; answer: string } {
+export function splitThink(raw: string): { thinking: string; answer: string } {
   const start = raw.indexOf('<think>');
   if (start === -1) return { thinking: '', answer: raw };
   const end = raw.indexOf('</think>');

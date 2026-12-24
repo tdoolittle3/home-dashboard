@@ -242,6 +242,12 @@ export interface AppConfig {
   /** whisper.cpp server for the assistant's mic button (stacks/stt on ladybird). */
   stt: { baseUrl: string } | null;
   /**
+   * Kokoro-FastAPI (OpenAI-style /v1/audio/speech) that reads the assistant's
+   * replies aloud after a mic turn. On by default at ladybird's address;
+   * TTS_BASE_URL=off turns it off.
+   */
+  tts: { baseUrl: string; voice: string } | null;
+  /**
    * The footer's "Restart ladybird" button. Off unless HOST_RESTART=1: the
    * server then drives the Docker socket (mounted into the container) to run a
    * one-shot privileged container that reboots the host, so enabling it hands
@@ -639,6 +645,7 @@ export function loadConfig(): AppConfig {
   const llamaSwapKey = optional('LLAMA_SWAP_API_KEY');
   const llamaSwapUiBase = optional('LLAMA_SWAP_UI_BASE_URL');
   const sttBase = optional('STT_BASE_URL');
+  const ttsBase = optional('TTS_BASE_URL') ?? 'http://192.168.0.13:8880';
 
   return {
     port: num('PORT', 8099),
@@ -666,6 +673,10 @@ export function loadConfig(): AppConfig {
           }
         : null,
     stt: sttBase ? { baseUrl: stripTrailingSlash(sttBase) } : null,
+    tts:
+      ttsBase.toLowerCase() === 'off'
+        ? null
+        : { baseUrl: stripTrailingSlash(ttsBase), voice: optional('TTS_VOICE') ?? 'am_michael' },
     adsb: adsbHost ? { baseUrl: `http://${adsbHost}` } : null,
     hostRestart:
       optional('HOST_RESTART') === '1'

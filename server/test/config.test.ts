@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
-const OWNED_ENV = /^(HA_|FRIGATE_|MESH_|LLAMA_|STT_|HOST_|DOCKER_|DASHBOARD_|PORT$|JELLYFIN_|IMMICH_|ADGUARD_|UPTIME_)/;
+const OWNED_ENV = /^(HA_|FRIGATE_|MESH_|LLAMA_|STT_|TTS_|HOST_|DOCKER_|DASHBOARD_|PORT$|JELLYFIN_|IMMICH_|ADGUARD_|UPTIME_)/;
 
 let dir: string;
 let saved: NodeJS.ProcessEnv;
@@ -32,6 +32,15 @@ function load(dashboard: unknown) {
 }
 
 describe('loadConfig', () => {
+  it('defaults TTS to Kokoro on ladybird, and TTS_BASE_URL=off turns it off', () => {
+    expect(load({ panels: [] }).tts).toEqual({ baseUrl: 'http://192.168.0.13:8880', voice: 'am_michael' });
+    process.env['TTS_BASE_URL'] = 'http://tts.local:9000/';
+    process.env['TTS_VOICE'] = 'af_heart';
+    expect(load({ panels: [] }).tts).toEqual({ baseUrl: 'http://tts.local:9000', voice: 'af_heart' });
+    process.env['TTS_BASE_URL'] = 'off';
+    expect(load({ panels: [] }).tts).toBeNull();
+  });
+
   it('derives the watch, control and camera allowlists from panels', () => {
     const config = load({
       panels: [
