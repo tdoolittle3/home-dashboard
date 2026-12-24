@@ -8,6 +8,7 @@ import { createJellyfinSource, type JellyfinSummary } from './sources/jellyfin.j
 import { createLlamaSwapSource, type LlamaSwapSummary } from './sources/llamaswap.js';
 import type { MeshClient, MeshSummary } from './mesh/client.js';
 import { createLinkHealthSource, type LinkHealth } from './sources/linkHealth.js';
+import { createMonitoringSource, type MonitoringSummary } from './sources/monitoring.js';
 import { createUptimeKumaSource, type KumaSummary } from './sources/uptimeKuma.js';
 
 export interface EntitySnapshot {
@@ -34,6 +35,8 @@ export interface SourcesSnapshot {
   immich: SourceResult<ImmichSummary> | null;
   adguard: SourceResult<AdguardSummary> | null;
   llamaSwap: SourceResult<LlamaSwapSummary> | null;
+  /** Prometheus + Loki digest for the monitoring panel; null when PROMETHEUS_BASE_URL is unset. */
+  monitoring: SourceResult<MonitoringSummary> | null;
   /** Liveness pings for the generic link tiles; null when no link has a health url. */
   linkHealth: SourceResult<LinkHealth[]> | null;
 }
@@ -101,6 +104,7 @@ export class SnapshotBuilder {
   #immich: (() => Promise<SourceResult<ImmichSummary>>) | null;
   #adguard: (() => Promise<SourceResult<AdguardSummary>>) | null;
   #llamaSwap: (() => Promise<SourceResult<LlamaSwapSummary>>) | null;
+  #monitoring: (() => Promise<SourceResult<MonitoringSummary>>) | null;
   #linkHealth: (() => Promise<SourceResult<LinkHealth[]>>) | null;
 
   constructor(config: AppConfig, ha: HaClient, mesh: MeshClient | null = null) {
@@ -109,7 +113,7 @@ export class SnapshotBuilder {
     this.#mesh = mesh;
 
     const ttl = config.sourceTtlMs;
-    const { frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap } = config;
+    const { frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, monitoring } = config;
 
     const frigateSource = frigate ? createFrigateSource(frigate.baseUrl) : null;
     const jellyfinSource = jellyfin ? createJellyfinSource(jellyfin.baseUrl, jellyfin.apiKey) : null;
@@ -128,6 +132,10 @@ export class SnapshotBuilder {
     this.#immich = immichSource ? cached(ttl, () => toResult('immich', immichSource)) : null;
     this.#adguard = adguardSource ? cached(ttl, () => toResult('adguard', adguardSource)) : null;
     this.#llamaSwap = llamaSwapSource ? cached(ttl, () => toResult('llama-swap', llamaSwapSource)) : null;
+    // Its own 60 s cache, not the page TTL: the problem counts are 24 h Loki
+    // scans, and nothing on this panel moves faster than a minute anyway.
+    const monitoringSource = monitoring ? createMonitoringSource(monitoring.prometheusUrl, monitoring.lokiUrl) : null;
+    this.#monitoring = monitoringSource ? cached(60_000, () => toResult('monitoring', monitoringSource)) : null;
 
     const healthLinks = config.dashboard.links.filter((link) => link.health !== undefined);
     const linkHealthSource = healthLinks.length > 0 ? createLinkHealthSource(healthLinks) : null;
@@ -143,16 +151,17 @@ export class SnapshotBuilder {
   }
 
   async sources(): Promise<SourcesSnapshot> {
-    const [frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, linkHealth] = await Promise.all([
+    const [frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, monitoring, linkHealth] = await Promise.all([
       this.#frigate ? this.#frigate() : Promise.resolve(null),
       this.#jellyfin ? this.#jellyfin() : Promise.resolve(null),
       this.#uptimeKuma ? this.#uptimeKuma() : Promise.resolve(null),
       this.#immich ? this.#immich() : Promise.resolve(null),
       this.#adguard ? this.#adguard() : Promise.resolve(null),
       this.#llamaSwap ? this.#llamaSwap() : Promise.resolve(null),
+      this.#monitoring ? this.#monitoring() : Promise.resolve(null),
       this.#linkHealth ? this.#linkHealth() : Promise.resolve(null),
     ]);
-    return { frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, linkHealth };
+    return { frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, monitoring, linkHealth };
   }
 
   async build(): Promise<Snapshot> {
