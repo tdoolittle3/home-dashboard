@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdsbPanel } from './components/AdsbPanel';
-import { AssistantModal } from './components/AssistantModal';
+import { AssistantModal, splitThink } from './components/AssistantModal';
 import { CamerasPanel } from './components/CamerasPanel';
 import { ControlsPanel } from './components/ControlsPanel';
 import { DnsPanel } from './components/DnsPanel';
@@ -22,6 +22,7 @@ import type { Panel } from './types';
 import { useAssistantChat } from './useAssistantChat';
 import { useDashboard } from './useDashboard';
 import { useMediaQuery } from './useMediaQuery';
+import { useSpeaker } from './useSpeaker';
 
 const STREAM_LABEL: Record<string, string> = {
   connecting: 'connecting',
@@ -37,6 +38,17 @@ export function App() {
   const wide = useMediaQuery('(min-width: 1500px)');
   const [chatOpen, setChatOpen] = useState(false);
   const chat = useAssistantChat();
+  const speaker = useSpeaker();
+  // Only a turn that began at the mic is answered out loud; typing stays quiet.
+  const voiceTurnRef = useRef(false);
+
+  const lastMessage = chat.messages[chat.messages.length - 1];
+  const replySoFar = lastMessage?.role === 'assistant' ? splitThink(lastMessage.content).answer : '';
+  useEffect(() => {
+    if (!voiceTurnRef.current || !replySoFar) return;
+    speaker.feed(replySoFar, !chat.busy);
+    if (!chat.busy) voiceTurnRef.current = false;
+  }, [replySoFar, chat.busy]);
 
   if (!snapshot) {
     return (
@@ -173,9 +185,15 @@ export function App() {
           messages={chat.messages}
           busy={chat.busy}
           error={chat.error}
-          onSend={(text) => void chat.send(text)}
+          onSend={(text) => {
+            voiceTurnRef.current = false;
+            speaker.stop();
+            void chat.send(text);
+          }}
           onClose={() => {
             setChatOpen(false);
+            voiceTurnRef.current = false;
+            speaker.stop();
             chat.reset();
           }}
         />
@@ -185,8 +203,17 @@ export function App() {
         <MicFab
           disabled={chat.busy}
           raised={chatOpen}
+          speaking={speaker.speaking}
+          onPress={() => {
+            // A new press talks over the old answer, and doubles as the
+            // gesture iPhone Safari wants before it will play audio later.
+            speaker.stop();
+            speaker.unlock();
+          }}
+          onStopSpeaking={speaker.stop}
           onTap={() => setChatOpen(true)}
           onTranscript={(text) => {
+            voiceTurnRef.current = true;
             void chat.send(text);
             setChatOpen(true);
           }}

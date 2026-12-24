@@ -2684,6 +2684,28 @@ body {
   bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 
+/* While a spoken reply plays, a stop pill sits just left of the mic. */
+.micfab-stop {
+  position: fixed;
+  right: 88px;
+  bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: var(--surface-raised);
+  font: inherit;
+  cursor: pointer;
+}
+
+.micfab-stop--raised {
+  bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+}
+
 /* While recording it burns red so a hot microphone is never ambiguous. */
 .micfab--rec {
   color: #fff;

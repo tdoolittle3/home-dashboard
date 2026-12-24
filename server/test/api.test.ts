@@ -13,6 +13,7 @@ function makeConfig(over: Partial<AppConfig> = {}): AppConfig {
     frigate: null,
     llamaSwap: null,
     stt: null,
+    tts: null,
     mesh: null,
     dashboard: { title: 'Home', panels: [], links: [] },
     watchedEntities: ['sensor.temp', 'switch.fan'],
@@ -152,6 +153,63 @@ describe('api routes', () => {
         payload: Buffer.from('x'),
       });
       expect(res.statusCode).toBe(503);
+    });
+  });
+
+  describe('POST /api/tts', () => {
+    const TTS = { baseUrl: 'http://kokoro.invalid', voice: 'am_michael' };
+    const say = (payload: unknown) =>
+      app.inject({ method: 'POST', url: '/api/tts', headers: { 'content-type': 'application/json' }, payload: payload as object });
+
+    it('503s when TTS is turned off', async () => {
+      await start(makeConfig({ tts: null }));
+      expect((await say({ text: 'hi' })).statusCode).toBe(503);
+    });
+
+    it('rejects empty and oversized text before any upstream call', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      await start(makeConfig({ tts: TTS }));
+      expect((await say({ text: '   ' })).statusCode).toBe(400);
+      expect((await say({ text: 42 })).statusCode).toBe(400);
+      expect((await say({ text: 'a'.repeat(1001) })).statusCode).toBe(413);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('asks Kokoro for the house voice and streams the audio back', async () => {
+      const audio = Buffer.from('ID3fake-mp3');
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response(audio, { status: 200, headers: { 'content-type': 'audio/mpeg' } }));
+      await start(makeConfig({ tts: TTS }));
+      const res = await say({ text: ' Hello there. ' });
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('audio/mpeg');
+      expect(res.rawPayload.equals(audio)).toBe(true);
+      const [url, init] = fetchSpy.mock.calls[0]!;
+      expect(String(url)).toBe('http://kokoro.invalid/v1/audio/speech');
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        model: 'kokoro',
+        voice: 'am_michael',
+        input: 'Hello there.',
+        response_format: 'mp3',
+        speed: 1,
+      });
+    });
+
+    it('surfaces upstream failures as 502 with the detail', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('voice not found', { status: 400 }));
+      await start(makeConfig({ tts: TTS }));
+      const res = await say({ text: 'hi' });
+      expect(res.statusCode).toBe(502);
+      expect(res.json().error).toContain('voice not found');
+    });
+
+    it('502s when Kokoro is unreachable', async () => {
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+      await start(makeConfig({ tts: TTS }));
+      const res = await say({ text: 'hi' });
+      expect(res.statusCode).toBe(502);
+      expect(res.json().error).toBe('fetch failed');
     });
   });
 

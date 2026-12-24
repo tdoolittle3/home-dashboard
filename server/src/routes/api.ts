@@ -349,6 +349,64 @@ export function registerApiRoutes(
   });
 
   /**
+   * The mic turn's reply, read aloud: the browser posts one sentence at a time
+   * and this relays it to Kokoro on the LAN, streaming the mp3 straight back.
+   * The page is often served over https, so it cannot call the plain-http
+   * service itself. Sentences are short; the cap only stops runaway input.
+   */
+  const TTS_MAX_CHARS = 1_000;
+  const TTS_TIMEOUT_MS = 30_000;
+
+  app.post<{ Body: { text?: unknown; speed?: unknown } }>('/api/tts', async (request, reply) => {
+    const tts = config.tts;
+    if (!tts) {
+      return reply.code(503).send({ error: 'TTS is turned off (TTS_BASE_URL=off)' });
+    }
+    const text = typeof request.body?.text === 'string' ? request.body.text.trim() : '';
+    if (!text) return reply.code(400).send({ error: 'post {"text": "..."} with something to say' });
+    if (text.length > TTS_MAX_CHARS) {
+      return reply.code(413).send({ error: `text is over ${TTS_MAX_CHARS} characters` });
+    }
+    const speed = Number(request.body?.speed);
+
+    // As with /api/chat, the disconnect signal lives on the response: a page
+    // that stops playback mid-sentence should not leave Kokoro rendering.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TTS_TIMEOUT_MS);
+    reply.raw.on('close', () => {
+      clearTimeout(timer);
+      controller.abort();
+    });
+    try {
+      const upstream = await fetch(`${tts.baseUrl}/v1/audio/speech`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'kokoro',
+          voice: tts.voice,
+          input: text,
+          response_format: 'mp3',
+          speed: Number.isFinite(speed) && speed >= 0.5 && speed <= 2 ? speed : 1.0,
+          stream: true,
+        }),
+        signal: controller.signal,
+      });
+      if (!upstream.ok || !upstream.body) {
+        const detail = await upstream.text().catch(() => '');
+        return reply
+          .code(502)
+          .send({ error: `kokoro returned ${upstream.status}${detail ? `: ${detail.slice(0, 200)}` : ''}` });
+      }
+      return reply
+        .header('Content-Type', upstream.headers.get('content-type') ?? 'audio/mpeg')
+        .header('Cache-Control', 'no-store')
+        .send(Readable.fromWeb(upstream.body as unknown as WebReadableStream<Uint8Array>));
+    } catch (error) {
+      return reply.code(502).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  /**
    * Proxies Frigate stills so the browser needs no route to the camera island
    * and no knowledge of Frigate's unauthenticated port.
    */
