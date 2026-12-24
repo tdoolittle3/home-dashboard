@@ -11,6 +11,7 @@ import { MonitoringPanel } from './components/MonitoringPanel';
 import { MediaPanel } from './components/MediaPanel';
 import { MicFab } from './components/MicFab';
 import { MeshPanel } from './components/MeshPanel';
+import { OsUpdateBanner } from './components/OsUpdateBanner';
 import { PhotosPanel } from './components/PhotosPanel';
 import { RestartFooter } from './components/RestartFooter';
 import { ServicesPanel } from './components/ServicesPanel';
@@ -199,6 +200,8 @@ export function App() {
           </span>
         ) : null}
       </header>
+
+      <OsUpdateBanner refs={dashboard.osUpdates} entities={entities} />
 
       {chatOpen ? (
         <AssistantModal

@@ -215,6 +215,18 @@ camera streams and is not shown.
 Entity ids come from HA → Developer tools → States. The defaults use the storage-guard sensors and
 `switch.frontcam_white_light` — the only working white-light control on the driveway camera.
 
+### The OS update banner
+
+The top-level `osUpdates` list names one Home Assistant sensor per server whose state is the start of
+its next automatic patch window. For the 48 hours before that instant a banner under the title says
+which server, when, and what goes down (`affects`). It goes away at the start time. The browser
+re-checks the clock every 30 s, so a page left open shows and drops it without new data.
+
+The sensors are published over MQTT by `home-automation` (its `docs/upgrades.md`), which owns the
+schedule. A sensor that is missing, `unknown` or `unavailable` means no banner. `/tv` does not show
+it: that page is a fixed 1080p stage. To preview it, run `scripts/mock-ha.mjs` with
+`MOCK_OS_UPDATES="snibbly=20,ladybird=44"`.
+
 ## Deploying to ladybird
 
 **Deployed and running** at <http://ladybird/> (also <http://192.168.0.13/>) since 2026-09-05, and
