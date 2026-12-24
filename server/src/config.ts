@@ -129,6 +129,17 @@ export type Panel =
       baseHost: string;
       /** How often the aircraft table refreshes. Default 8. */
       refreshSeconds?: number;
+    }
+  | {
+      id: string;
+      title: string;
+      type: 'monitoring';
+      /**
+       * Browser-facing Grafana root (no trailing slash). The panel links its
+       * sections to the Cameras, Homelab overview and Logs dashboards under it.
+       * Data comes from PROMETHEUS_BASE_URL / LOKI_BASE_URL, not from here.
+       */
+      grafanaUrl?: string;
     };
 
 /** Polled services that get a panel of their own. Each needs its `*_BASE_URL` and credentials in .env. */
@@ -228,6 +239,11 @@ export interface AppConfig {
   frigate: { baseUrl: string; publicUrl: string | null } | null;
   jellyfin: { baseUrl: string; apiKey: string } | null;
   uptimeKuma: { baseUrl: string; apiKey: string } | null;
+  /**
+   * The monitoring stack on ladybird (home-automation docs/monitoring.md).
+   * Prometheus is required for the panel; Loki only adds error counts.
+   */
+  monitoring: { prometheusUrl: string; lokiUrl: string | null } | null;
   immich: { baseUrl: string; apiKey: string } | null;
   adguard: { baseUrl: string; username: string; password: string } | null;
   /**
@@ -469,6 +485,10 @@ function loadDashboard(path: string): DashboardConfig {
       ) {
         throw new Error(`${path}: panel "${panel.id}" has a non-positive "refreshSeconds"`);
       }
+    } else if (panel.type === 'monitoring') {
+      if (panel.grafanaUrl !== undefined && !HTTP_URL_OR_PATH.test(panel.grafanaUrl)) {
+        throw new Error(`${path}: panel "${panel.id}" needs a "grafanaUrl" that is an http(s) url or a site-relative path`);
+      }
     } else if (panel.type === 'service') {
       if (!(SERVICE_NAMES as readonly string[]).includes(panel.service)) {
         throw new Error(
@@ -621,6 +641,7 @@ export function loadConfig(): AppConfig {
         break;
       case 'service':
       case 'mesh':
+      case 'monitoring':
         // These panels read their own APIs, not HA entities.
         break;
     }
@@ -645,6 +666,8 @@ export function loadConfig(): AppConfig {
   const llamaSwapKey = optional('LLAMA_SWAP_API_KEY');
   const llamaSwapUiBase = optional('LLAMA_SWAP_UI_BASE_URL');
   const sttBase = optional('STT_BASE_URL');
+  const prometheusBase = optional('PROMETHEUS_BASE_URL');
+  const lokiBase = optional('LOKI_BASE_URL');
   const ttsBase = optional('TTS_BASE_URL') ?? 'http://192.168.0.13:8880';
 
   return {
@@ -659,6 +682,12 @@ export function loadConfig(): AppConfig {
       : null,
     jellyfin: jellyfinBase && jellyfinKey ? { baseUrl: stripTrailingSlash(jellyfinBase), apiKey: jellyfinKey } : null,
     uptimeKuma: kumaBase && kumaKey ? { baseUrl: stripTrailingSlash(kumaBase), apiKey: kumaKey } : null,
+    monitoring: prometheusBase
+      ? {
+          prometheusUrl: stripTrailingSlash(prometheusBase),
+          lokiUrl: lokiBase ? stripTrailingSlash(lokiBase) : null,
+        }
+      : null,
     immich: immichBase && immichKey ? { baseUrl: stripTrailingSlash(immichBase), apiKey: immichKey } : null,
     adguard:
       adguardBase && adguardUser && adguardPass

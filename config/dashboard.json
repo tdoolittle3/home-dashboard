@@ -61,6 +61,12 @@
       "langfuse": "http://snibbly.tail0e6756.ts.net:3000"
     },
     {
+      "id": "monitoring",
+      "title": "Monitoring",
+      "type": "monitoring",
+      "grafanaUrl": "http://ladybird.tail0e6756.ts.net:3002"
+    },
+    {
       "id": "system",
       "title": "System",
       "type": "system",

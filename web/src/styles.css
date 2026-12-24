@@ -3204,3 +3204,160 @@ body.tv-page {
   color: var(--text-dim);
   font-size: var(--fs-sm);
 }
+
+/* Monitoring panel: digest of the Prometheus/Loki stack. Tones reuse the
+   status palette - green full/healthy, amber partial/warm, red missing/hot. */
+.mon__section {
+  margin: 14px 0 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.mon__section:first-child {
+  margin-top: 0;
+}
+
+.mon__section a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mon__section a:hover,
+.mon__section a:focus-visible {
+  color: var(--accent);
+}
+
+.mon__coverage {
+  display: grid;
+  gap: 6px;
+}
+
+.mon__cov-row {
+  display: grid;
+  grid-template-columns: 5.5em 1fr 3em;
+  align-items: center;
+  gap: 10px;
+}
+
+.mon__cov-name {
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon__strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  height: 18px;
+}
+
+.mon__cell {
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.mon__cell--ok {
+  background: var(--up);
+}
+
+.mon__cell--warn {
+  background: var(--warn);
+}
+
+.mon__cell--crit {
+  background: var(--down);
+}
+
+.mon__cov-avg {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mon__tone--ok {
+  color: var(--up);
+}
+
+.mon__tone--warn {
+  color: var(--warn);
+}
+
+.mon__tone--crit {
+  color: var(--down);
+}
+
+.mon__tone--none {
+  color: var(--idle);
+}
+
+.mon__hosts {
+  display: grid;
+  gap: 10px;
+}
+
+.mon__host-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mon__host-name {
+  font-weight: 600;
+}
+
+.mon__host-meta {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+.mon__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.mon__dot--ok {
+  background: var(--up);
+}
+
+.mon__dot--crit {
+  background: var(--down);
+}
+
+.mon__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.mon__stat {
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-raised);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon__stat.mon__tone--ok {
+  color: var(--text);
+}
+
+.mon__host-tag {
+  color: var(--idle);
+  font-size: var(--fs-sm);
+}
+
+.mon__empty,
+.mon__note {
+  margin: 6px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}

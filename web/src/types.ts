@@ -102,6 +102,13 @@ export type Panel =
       /** Host[:port] of tar1090; the server's /adsb/* relay dials it, the browser never does. */
       baseHost: string;
       refreshSeconds?: number;
+    }
+  | {
+      id: string;
+      title: string;
+      type: 'monitoring';
+      /** Browser-facing Grafana root; sections link to its dashboards. */
+      grafanaUrl?: string;
     };
 
 /** One point of recorded numeric history, from /api/history/:entityId. */
@@ -337,6 +344,45 @@ export interface LinkHealth {
   error: string | null;
 }
 
+/** Mirrors server/src/sources/monitoring.ts. */
+export interface CoverageRow {
+  camera: string;
+  /** One cell per hour, oldest first, 0..1; null = no data that hour. */
+  hours: (number | null)[];
+  average: number | null;
+}
+
+export interface GpuHealth {
+  name: string;
+  tempC: number | null;
+  powerW: number | null;
+}
+
+export interface HostHealth {
+  host: string;
+  up: boolean;
+  uptimeSeconds: number | null;
+  cpu: number | null;
+  memory: number | null;
+  maxTempC: number | null;
+  gpus: GpuHealth[];
+}
+
+export interface Problem {
+  kind: 'restarts' | 'errors' | 'camera';
+  host: string | null;
+  name: string;
+  count: number;
+}
+
+export interface MonitoringSummary {
+  windowHours: number;
+  coverage: CoverageRow[];
+  hosts: HostHealth[];
+  problems: Problem[];
+  logsAvailable: boolean;
+}
+
 export interface SourcesSnapshot {
   frigate: SourceResult<FrigateSummary> | null;
   jellyfin: SourceResult<JellyfinSummary> | null;
@@ -344,6 +390,7 @@ export interface SourcesSnapshot {
   immich: SourceResult<ImmichSummary> | null;
   adguard: SourceResult<AdguardSummary> | null;
   llamaSwap: SourceResult<LlamaSwapSummary> | null;
+  monitoring: SourceResult<MonitoringSummary> | null;
   /** Liveness pings for the generic link tiles; null when no link has a health url. */
   linkHealth: SourceResult<LinkHealth[]> | null;
 }

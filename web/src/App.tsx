@@ -7,6 +7,7 @@ import { DnsPanel } from './components/DnsPanel';
 import { EntitiesPanel } from './components/EntitiesPanel';
 import { InferencePanel } from './components/InferencePanel';
 import { Masonry } from './components/Masonry';
+import { MonitoringPanel } from './components/MonitoringPanel';
 import { MediaPanel } from './components/MediaPanel';
 import { MicFab } from './components/MicFab';
 import { MeshPanel } from './components/MeshPanel';
@@ -136,6 +137,11 @@ export function App() {
     }
     if (panel.type === 'mesh') {
       return <MeshPanel key={panel.id} title={panel.title} mesh={mesh} maxMessages={panel.maxMessages} />;
+    }
+    if (panel.type === 'monitoring') {
+      return (
+        <MonitoringPanel key={panel.id} title={panel.title} result={sources.monitoring} grafanaUrl={panel.grafanaUrl} />
+      );
     }
     if (panel.type === 'adsb') {
       return (
