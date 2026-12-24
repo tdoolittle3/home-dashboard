@@ -10,6 +10,10 @@
 // Any token is accepted. `unavailable` reports the UPS entities with state
 // "unavailable" (MQTT integration down); `absent` omits them entirely (HA
 // restarted, discovery not yet replayed).
+//
+// MOCK_OS_UPDATES="snibbly=20,ladybird=44" adds the next-OS-update sensors that
+// many hours from now, for the banner; a non-number ("snibbly=unknown") is used
+// as the state itself. Left out, the sensors do not exist.
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 
@@ -182,7 +186,25 @@ function voltageHistory() {
   return points;
 }
 
-const states = [...hostEntities(), ...upsEntities()];
+function osUpdateEntities() {
+  return (process.env.MOCK_OS_UPDATES ?? '')
+    .split(',')
+    .filter(Boolean)
+    .map((pair) => {
+      const [host, value] = pair.split('=');
+      const hours = Number(value);
+      const state = Number.isFinite(hours) ? new Date(Date.now() + hours * 3_600_000).toISOString() : value;
+      return entity(`sensor.${host}_next_os_update`, state, {
+        friendly_name: `${host} next OS update`,
+        device_class: 'timestamp',
+        host,
+        pending: '95 packages waiting, reboot pending',
+        problem: '',
+      });
+    });
+}
+
+const states = [...hostEntities(), ...upsEntities(), ...osUpdateEntities()];
 
 const http = createServer((request, response) => {
   const url = new URL(request.url, `http://127.0.0.1:${port}`);

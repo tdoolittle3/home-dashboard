@@ -32,6 +32,14 @@ function load(dashboard: unknown) {
 }
 
 describe('loadConfig', () => {
+  it('rejects an osUpdates entry the banner could not render', () => {
+    const entry = { entity_id: 'sensor.box_next_os_update', name: 'box', affects: 'Everything' };
+    expect(() => load({ panels: [], osUpdates: [{ ...entry, entity_id: 'nope' }] })).toThrow(/osUpdates.*entity_id/);
+    expect(() => load({ panels: [], osUpdates: [{ ...entry, affects: ' ' }] })).toThrow(/needs a "affects"/);
+    expect(load({ panels: [], osUpdates: [entry] }).dashboard.osUpdates).toEqual([entry]);
+    expect(load({ panels: [] }).dashboard.osUpdates).toBeUndefined();
+  });
+
   it('defaults TTS to Kokoro on ladybird, and TTS_BASE_URL=off turns it off', () => {
     expect(load({ panels: [] }).tts).toEqual({ baseUrl: 'http://192.168.0.13:8880', voice: 'am_michael' });
     process.env['TTS_BASE_URL'] = 'http://tts.local:9000/';
@@ -56,6 +64,7 @@ describe('loadConfig', () => {
         { id: 'cam', title: 'Cams', type: 'cameras', cameras: [{ name: 'driveway' }] },
       ],
       outdoor: { temperature: 'sensor.out_t', humidity: 'sensor.out_h' },
+      osUpdates: [{ entity_id: 'sensor.box_next_os_update', name: 'box', affects: 'Everything' }],
     });
 
     expect([...config.controllableEntities].sort()).toEqual(['light.lamp', 'switch.fan']);
@@ -67,6 +76,7 @@ describe('loadConfig', () => {
         'sensor.temp',
         'sensor.out_t',
         'sensor.out_h',
+        'sensor.box_next_os_update',
       ]),
     );
     // Read-only sensors and entity rows stream, but must never become writable.

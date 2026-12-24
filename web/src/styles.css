@@ -171,6 +171,44 @@ body {
   text-align: right;
 }
 
+/* --- OS update banner --- */
+
+/* One strip however many servers it names: the title once, a line per server. */
+.osupdate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 20px;
+  margin-bottom: var(--gap);
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+
+.osupdate__title {
+  margin: 0;
+  color: var(--warn);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.osupdate__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.osupdate__when {
+  margin-right: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.osupdate__affects {
+  color: var(--text-dim);
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
@@ -2218,6 +2256,20 @@ body {
 
   .topbar h1 {
     font-size: 23px;
+  }
+
+  .osupdate {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 14px;
+  }
+
+  .osupdate__when {
+    display: block;
+    margin-right: 0;
+  }
+
+  .osupdate__affects {
+    font-size: var(--fs-sm);
   }
 
   .panel__header {

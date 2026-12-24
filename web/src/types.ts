@@ -149,6 +149,14 @@ export interface OutdoorRefs {
   humidity: string;
 }
 
+/** One server in the OS update banner. Mirrors OsUpdateRef in server/src/config.ts. */
+export interface OsUpdateRef {
+  /** State is the ISO instant the server's next patch window starts. */
+  entity_id: string;
+  name: string;
+  affects: string;
+}
+
 /** The topbar assistant button and chat overlay; `model` is the llama-swap model /api/chat talks to. */
 export interface AssistantConfig {
   model: string;
@@ -171,6 +179,7 @@ export interface DashboardConfig {
   panels: Panel[];
   links: ServiceLink[];
   outdoor?: OutdoorRefs;
+  osUpdates?: OsUpdateRef[];
   assistant?: AssistantConfig;
   tv?: TvConfig;
 }

@@ -189,6 +189,19 @@ export interface OutdoorRefs {
 export const OUTDOOR_ROLES = ['temperature', 'humidity'] as const;
 
 /**
+ * One server in the "OS update coming up" banner. The entity's state is the
+ * instant its next automatic patch window starts; the schedule itself lives in
+ * home-automation (docs/upgrades.md there), never here.
+ */
+export interface OsUpdateRef {
+  entity_id: string;
+  /** The server's name as the banner prints it. */
+  name: string;
+  /** What stops working meanwhile, as a phrase: the banner adds "may be down for a few minutes". */
+  affects: string;
+}
+
+/**
  * The topbar assistant button and its chat overlay. `model` is the llama-swap
  * model /api/chat talks to; swapping in a future agent harness is changing
  * this one value. Needs LLAMA_SWAP_BASE_URL and LLAMA_SWAP_API_KEY to answer.
@@ -226,6 +239,7 @@ export interface DashboardConfig {
   panels: Panel[];
   links: ServiceLink[];
   outdoor?: OutdoorRefs;
+  osUpdates?: OsUpdateRef[];
   assistant?: AssistantConfig;
   tv?: TvConfig;
 }
@@ -560,6 +574,20 @@ function loadDashboard(path: string): DashboardConfig {
     }
   }
 
+  if (parsed.osUpdates !== undefined) {
+    if (!Array.isArray(parsed.osUpdates)) throw new Error(`${path}: "osUpdates" must be an array`);
+    for (const ref of parsed.osUpdates) {
+      if (!ENTITY_ID.test(ref.entity_id ?? '')) {
+        throw new Error(`${path}: "osUpdates" has a missing or invalid entity_id "${ref.entity_id}"`);
+      }
+      for (const field of ['name', 'affects'] as const) {
+        if (typeof ref[field] !== 'string' || ref[field].trim() === '') {
+          throw new Error(`${path}: "osUpdates" entry ${ref.entity_id} needs a "${field}"`);
+        }
+      }
+    }
+  }
+
   // The name lands in a JSON body to llama-swap, so keep it boring.
   if (parsed.assistant !== undefined && !/^[\w.:-]+$/.test(parsed.assistant.model ?? '')) {
     throw new Error(`${path}: "assistant" needs a "model" like "8b-abliterated"`);
@@ -612,6 +640,7 @@ function loadDashboard(path: string): DashboardConfig {
     panels: parsed.panels,
     links,
     outdoor: parsed.outdoor,
+    osUpdates: parsed.osUpdates,
     assistant: parsed.assistant,
     tv: parsed.tv,
   };
@@ -665,6 +694,8 @@ export function loadConfig(): AppConfig {
   if (dashboard.outdoor) {
     for (const role of OUTDOOR_ROLES) watched.add(dashboard.outdoor[role]);
   }
+
+  for (const ref of dashboard.osUpdates ?? []) watched.add(ref.entity_id);
 
   const jellyfinBase = optional('JELLYFIN_BASE_URL');
   const jellyfinKey = optional('JELLYFIN_API_KEY');
