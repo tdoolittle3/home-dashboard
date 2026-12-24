@@ -38,6 +38,9 @@ export function App() {
   const desktop = useMediaQuery('(min-width: 901px)');
   const wide = useMediaQuery('(min-width: 1500px)');
   const [chatOpen, setChatOpen] = useState(false);
+  // Held here, not in the panel: opening this tall fold makes the desktop
+  // columns re-deal, and a panel that changes column remounts and forgets.
+  const [storageOpen, setStorageOpen] = useState(false);
   const chat = useAssistantChat();
   const speaker = useSpeaker();
   // Only a turn that began at the mic is answered out loud; typing stays quiet.
@@ -80,6 +83,12 @@ export function App() {
   const cameraPanels = dashboard.panels.filter((panel) => panel.type === 'cameras');
   const sidePanels = dashboard.panels.filter((panel) => panel.type === 'controls');
   const mainPanels = dashboard.panels.filter((panel) => panel.type !== 'cameras' && panel.type !== 'controls');
+
+  const cameraLabels = Object.fromEntries(
+    cameraPanels.flatMap((panel) =>
+      panel.type === 'cameras' ? panel.cameras.map((camera) => [camera.name, camera.label ?? camera.name]) : [],
+    ),
+  );
 
   const renderPanel = (panel: Panel) => {
     if (panel.type === 'cameras') {
@@ -156,6 +165,12 @@ export function App() {
           refs={panel.entities}
           entities={entities}
           frigate={sources.frigate}
+          storage={sources.storage}
+          diskHost={panel.diskHost}
+          hosts={panel.hosts}
+          cameraLabels={cameraLabels}
+          detailsOpen={storageOpen}
+          onDetailsOpenChange={setStorageOpen}
         />
       );
     }

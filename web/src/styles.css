@@ -38,10 +38,16 @@
   --chart-reserved: #a3599e;
   /* Carved pies: the named shares inside the used wedge take the warm pair -
      the first reuses the used amber, so a pie with one carve keeps today's
-     look - and the unaccounted remainder is a deliberately quiet slate. */
+     look - then a brick deeper than --down, so it does not read as an alarm, and the unaccounted remainder is a deliberately quiet slate. */
   --chart-carve-a: #c2872f;
   --chart-carve-b: #3aa08c;
+  --chart-carve-c: #c0443f;
   --chart-other: #76819b;
+  /* Why a camera's footage is still kept. Steps of the recordings amber, since
+     these divide that wedge; validated as an ordinal ramp on --surface. */
+  --chart-tier-full: #8f6220;
+  --chart-tier-motion: #c2872f;
+  --chart-tier-event: #efc987;
 
   /* --- type scale --- */
   --fs-xs: 11px;
@@ -1038,6 +1044,10 @@ body {
   fill: var(--chart-carve-b);
 }
 
+.disk__slice--carve-c {
+  fill: var(--chart-carve-c);
+}
+
 .disk__slice--other {
   fill: var(--chart-other);
 }
@@ -1118,6 +1128,10 @@ body {
   background: var(--chart-carve-b);
 }
 
+.disk__swatch--carve-c {
+  background: var(--chart-carve-c);
+}
+
 .disk__swatch--other {
   background: var(--chart-other);
 }
@@ -1181,6 +1195,183 @@ body {
   .storage__grid--pair .storage__lead {
     padding-top: 6px;
   }
+}
+
+/* The glance view: status, then one pie per host. Side by side each pie
+   stacks its legend underneath, so the two read as a matched pair. */
+.storage__glance {
+  display: grid;
+  gap: 18px;
+}
+
+.storage__pies {
+  display: grid;
+  gap: 24px 32px;
+  align-items: start;
+}
+
+@container (min-width: 480px) {
+  .storage__pies--pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .storage__pies--pair .disk__row {
+    flex-direction: column;
+  }
+
+  .storage__pies--pair .disk__side {
+    flex: none;
+    width: 100%;
+  }
+}
+
+.disk__title {
+  margin: 0 0 10px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.storage__note {
+  margin: 6px 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.storage__note--warn {
+  color: var(--warn);
+}
+
+/* One camera: name and size, what is kept, then its share as a bar. */
+.footage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.footage__item {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.footage__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.footage__name {
+  font-weight: 600;
+}
+
+.footage__size {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.footage__fine {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+/* Bar lengths compare cameras: the biggest one spans the row. The 2px gap is
+   the surface showing between segments. */
+.footage__bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin: 4px 0 2px;
+}
+
+.footage__seg {
+  min-width: 2px;
+  background: var(--chart-used);
+}
+
+.footage__seg:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.footage__seg--full,
+.footage__swatch--full {
+  background: var(--chart-tier-full);
+}
+
+.footage__seg--motion,
+.footage__swatch--motion {
+  background: var(--chart-tier-motion);
+}
+
+.footage__seg--event,
+.footage__swatch--event {
+  background: var(--chart-tier-event);
+}
+
+.footage__tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.footage__tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footage__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.footage__rules {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.footage__rules dt {
+  display: inline;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.footage__rules dd {
+  display: inline;
+  margin: 0;
+}
+
+/* The breakdown's size and share are both the point, so the share survives the
+   small-screen declutter that hides .row__meta. The doubled class outranks the
+   two-column .row that declutter sets further down. */
+.row.breakdown__row {
+  grid-template-columns: 1fr auto 4em;
+}
+
+.breakdown__pct {
+  text-align: right;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown__row--total .row__label {
+  color: var(--text);
 }
 
 /* --- service panels (uptime, media, photos) --- */

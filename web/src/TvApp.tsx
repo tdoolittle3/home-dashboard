@@ -192,6 +192,7 @@ export function TvApp() {
           refs={panel.entities}
           entities={entities}
           frigate={sources.frigate}
+          compact
         />
       ) : (
         <EntitiesPanel key={panel.id} title={panel.title} refs={panel.entities} entities={entities} />

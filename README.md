@@ -156,9 +156,34 @@ detail panels can be dropped from the config without losing the up/down view.
 the viewer asks the proxy for a 1080px frame, the ceiling it allows — with no controls of its own.
 Leaving fullscreen, clicking anywhere, or Escape returns to the dashboard.
 
-The Services panel draws the largest filesystem Frigate reports as a used/free pie. Paths that share
-a filesystem report identical figures, so they are grouped rather than charted twice; the small
-tmpfs mounts stay as text.
+### The Storage panel
+
+An `entities` panel with `"chart": "disk"`. At a glance it shows the storage guard's verdict (with its
+reason when something is over a limit) and one pie per host; a fold holds the detail.
+
+- **ladybird's pie** is the largest filesystem Frigate reports, with the `"slice": true` size sensors
+  drawn as named wedges. Paths that share a filesystem report identical figures, so they are grouped
+  rather than charted twice. `diskHost` is the name over it.
+- **Other hosts** come from `hosts`, matched to the `host` label of node-exporter's metrics in
+  Prometheus (`PROMETHEUS_BASE_URL`). A host that stops answering keeps its last figures for a week,
+  marked as old.
+- **Cameras**, in the fold: what each one keeps, for how long, and what that costs. Retention is read
+  live from Frigate's `/api/config`. That response also holds stream URLs, so the server copies out
+  only the retention fields.
+
+Two optional Prometheus metrics add detail, and the panel does without them until they exist:
+
+| Metric | Adds |
+|---|---|
+| `homelab_storage_bytes{host,dataset}` | what is on a host's disk. Any `dataset` label works; the three largest get wedges and the fold lists all of them. Datasets must not overlap, or they count twice. |
+| `frigate_recordings_bytes{camera,tier}` | each camera's footage by the rule still keeping it: `full`, `motion` or `event` |
+
+Sizes are shown in GiB. The guard's own figures are decimal GB, so its reason text reads about 7%
+higher than the pie for the same data.
+
+To preview it with no servers, run `node scripts/mock-ha.mjs warning` and
+`node scripts/mock-storage.mjs full`, then start the app with the variables given at the top of each
+script.
 
 ### The System panel
 

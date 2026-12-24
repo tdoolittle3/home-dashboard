@@ -75,6 +75,13 @@ describe('loadConfig', () => {
     expect([...config.proxyableCameras]).toEqual(['driveway']);
   });
 
+  it('accepts host names on a disk panel and rejects anything else', () => {
+    const panel = { id: 's', title: 'Storage', type: 'entities', chart: 'disk', entities: [{ entity_id: 'sensor.a' }] };
+    expect(() => load({ panels: [{ ...panel, diskHost: 'ladybird', hosts: ['snibbly'] }] })).not.toThrow();
+    expect(() => load({ panels: [{ ...panel, hosts: 'snibbly' }] })).toThrow(/"hosts" to be an array/);
+    expect(() => load({ panels: [{ ...panel, hosts: ['snibbly:9100'] }] })).toThrow(/invalid host name/);
+  });
+
   it('strips trailing slashes and applies defaults', () => {
     const config = load({ panels: [] });
     expect(config.ha.baseUrl).toBe('http://ha.local:8123');

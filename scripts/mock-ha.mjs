@@ -123,6 +123,12 @@ function hostEntities() {
   const val = (id, name, value, unit) =>
     entity(`sensor.${id}`, value, { friendly_name: name, unit_of_measurement: unit });
 
+  // The storage guard follows the UPS scenario, so one run shows both moods.
+  const storage = {
+    warning: { status: 'warning', reason: 'frigate 160.2GB > 150GB cap' },
+    critical: { status: 'critical', reason: 'disk 96% >= 95%; free 18.2GB < 40GB floor' },
+  }[scenario] ?? { status: 'ok', reason: 'all thresholds nominal' };
+
   return [
     entity('sensor.system_monitor_last_boot', new Date(Date.now() - 19 * 86_400_000).toISOString(), {
       friendly_name: 'Last boot',
@@ -136,14 +142,17 @@ function hostEntities() {
     val('system_monitor_load_1_min', 'Load (1m)', 0.8, ''),
     val('system_monitor_network_throughput_in_enp44s0', 'Network in', 1.4, 'MB/s'),
     val('system_monitor_network_throughput_out_enp44s0', 'Network out', 0.3, 'MB/s'),
-    entity('binary_sensor.ladybird_storage_storage_problem', 'off', {
-      friendly_name: 'Storage problem',
-      device_class: 'problem',
-    }),
+    entity(
+      'binary_sensor.ladybird_storage_storage_problem',
+      storage.status === 'ok' ? 'off' : 'on',
+      { friendly_name: 'Storage problem', device_class: 'problem', ...storage },
+      7_500,
+    ),
     pct('ladybird_storage_disk_used', 'Disk used', 62),
     val('ladybird_storage_disk_free', 'Disk free', 312, 'GB'),
-    val('ladybird_storage_frigate_recordings', 'Frigate recordings', 214, 'GB'),
-    val('ladybird_storage_media_library', 'Media library', 187, 'GB'),
+    val('ladybird_storage_frigate_recordings', 'Frigate recordings', 160.2, 'GB'),
+    val('ladybird_storage_media_library', 'Media library', 1.5, 'GB'),
+    val('ladybird_storage_immich_library', 'Immich library', 38.1, 'GB'),
     entity('switch.frontcam_white_light', 'off', { friendly_name: 'Driveway white light' }),
     // The living room Zigbee plugs and contact/leak sensors: one lamp lit, one
     // door open, so a preview shows the strip and the sensor tones together.
