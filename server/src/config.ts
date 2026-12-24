@@ -62,6 +62,10 @@ export type Panel =
       entities: EntityRef[];
       /** Draw the largest filesystem Frigate reports above the rows. */
       chart?: 'disk';
+      /** Disk chart only: the host that disk is in, e.g. "ladybird". Titles the pie. */
+      diskHost?: string;
+      /** Disk chart only: more hosts to draw a root-disk pie for, by their Prometheus `host` label. */
+      hosts?: string[];
     }
   | {
       id: string;
@@ -375,6 +379,8 @@ const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
 const METRIC_KINDS = new Set<string>(['uptime', 'percent', 'value']);
 /** A bare hostname or host:port; the server builds the http:// relay target on it verbatim. */
 const HOST_PORT = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?$/i;
+/** A Prometheus `host` label: a plain machine name, no port. */
+const HOST_LABEL = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const HTTP_URL = /^https?:\/\//;
 /** An http(s) url, or a site-relative path for pages the dashboard itself proxies (/snibbly/...). */
 const HTTP_URL_OR_PATH = /^(https?:\/\/|\/)/;
@@ -403,6 +409,15 @@ function loadDashboard(path: string): DashboardConfig {
         throw new Error(
           `${path}: panel "${panel.id}" has unknown chart "${panel.chart}" - the only chart is "disk"`,
         );
+      }
+      if (panel.type === 'entities') {
+        const hosts = panel.hosts ?? [];
+        if (!Array.isArray(hosts)) throw new Error(`${path}: panel "${panel.id}" needs "hosts" to be an array`);
+        for (const host of [...hosts, ...(panel.diskHost === undefined ? [] : [panel.diskHost])]) {
+          if (typeof host !== 'string' || !HOST_LABEL.test(host)) {
+            throw new Error(`${path}: panel "${panel.id}" has an invalid host name "${host}"`);
+          }
+        }
       }
       if (panel.type === 'controls') {
         if (panel.lights !== undefined) {

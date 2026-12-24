@@ -32,10 +32,11 @@ export function formatNumber(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 }
 
+/** A MiB count, labelled as the binary unit it is. */
 export function formatMb(megabytes: number | null): string {
   if (megabytes === null) return '-';
-  if (megabytes >= 1024) return `${formatNumber(megabytes / 1024)} GB`;
-  return `${formatNumber(megabytes)} MB`;
+  if (megabytes >= 1024) return `${formatNumber(megabytes / 1024)} GiB`;
+  return `${formatNumber(megabytes)} MiB`;
 }
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];

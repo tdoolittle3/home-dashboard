@@ -9,6 +9,7 @@ import { createLlamaSwapSource, type LlamaSwapSummary } from './sources/llamaswa
 import type { MeshClient, MeshSummary } from './mesh/client.js';
 import { createLinkHealthSource, type LinkHealth } from './sources/linkHealth.js';
 import { createMonitoringSource, type MonitoringSummary } from './sources/monitoring.js';
+import { createStorageSource, type StorageSummary } from './sources/storage.js';
 import { createUptimeKumaSource, type KumaSummary } from './sources/uptimeKuma.js';
 
 export interface EntitySnapshot {
@@ -37,6 +38,8 @@ export interface SourcesSnapshot {
   llamaSwap: SourceResult<LlamaSwapSummary> | null;
   /** Prometheus + Loki digest for the monitoring panel; null when PROMETHEUS_BASE_URL is unset. */
   monitoring: SourceResult<MonitoringSummary> | null;
+  /** Per-camera footage and retention, plus each host's root disk; null without a disk-chart panel. */
+  storage: SourceResult<StorageSummary> | null;
   /** Liveness pings for the generic link tiles; null when no link has a health url. */
   linkHealth: SourceResult<LinkHealth[]> | null;
 }
@@ -105,6 +108,7 @@ export class SnapshotBuilder {
   #adguard: (() => Promise<SourceResult<AdguardSummary>>) | null;
   #llamaSwap: (() => Promise<SourceResult<LlamaSwapSummary>>) | null;
   #monitoring: (() => Promise<SourceResult<MonitoringSummary>>) | null;
+  #storage: (() => Promise<SourceResult<StorageSummary>>) | null;
   #linkHealth: (() => Promise<SourceResult<LinkHealth[]>>) | null;
 
   constructor(config: AppConfig, ha: HaClient, mesh: MeshClient | null = null) {
@@ -137,6 +141,15 @@ export class SnapshotBuilder {
     const monitoringSource = monitoring ? createMonitoringSource(monitoring.prometheusUrl, monitoring.lokiUrl) : null;
     this.#monitoring = monitoringSource ? cached(60_000, () => toResult('monitoring', monitoringSource)) : null;
 
+    // Retention and disk contents move slowly, and Frigate's /api/config is a
+    // big response, so this shares monitoring's one-minute pace.
+    const wantsStorage = config.dashboard.panels.some((panel) => panel.type === 'entities' && panel.chart === 'disk');
+    const storageSource =
+      wantsStorage && (frigate || monitoring)
+        ? createStorageSource(frigate?.baseUrl ?? null, monitoring?.prometheusUrl ?? null)
+        : null;
+    this.#storage = storageSource ? cached(60_000, () => toResult('storage', storageSource)) : null;
+
     const healthLinks = config.dashboard.links.filter((link) => link.health !== undefined);
     const linkHealthSource = healthLinks.length > 0 ? createLinkHealthSource(healthLinks) : null;
     this.#linkHealth = linkHealthSource ? cached(ttl, () => toResult('link-health', linkHealthSource)) : null;
@@ -151,7 +164,7 @@ export class SnapshotBuilder {
   }
 
   async sources(): Promise<SourcesSnapshot> {
-    const [frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, monitoring, linkHealth] = await Promise.all([
+    const [frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, monitoring, storage, linkHealth] = await Promise.all([
       this.#frigate ? this.#frigate() : Promise.resolve(null),
       this.#jellyfin ? this.#jellyfin() : Promise.resolve(null),
       this.#uptimeKuma ? this.#uptimeKuma() : Promise.resolve(null),
@@ -159,9 +172,10 @@ export class SnapshotBuilder {
       this.#adguard ? this.#adguard() : Promise.resolve(null),
       this.#llamaSwap ? this.#llamaSwap() : Promise.resolve(null),
       this.#monitoring ? this.#monitoring() : Promise.resolve(null),
+      this.#storage ? this.#storage() : Promise.resolve(null),
       this.#linkHealth ? this.#linkHealth() : Promise.resolve(null),
     ]);
-    return { frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, monitoring, linkHealth };
+    return { frigate, jellyfin, uptimeKuma, immich, adguard, llamaSwap, monitoring, storage, linkHealth };
   }
 
   async build(): Promise<Snapshot> {

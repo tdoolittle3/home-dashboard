@@ -7,6 +7,8 @@ export interface CarveShare {
 }
 
 interface DiskPieProps {
+  /** Whose disk this is, as a heading; left out, the caption alone says it. */
+  title?: string;
   /** Primary mount name, used as the caption. */
   mount: string;
   /** Other mounts backed by the same filesystem, so the caption can say so. */
@@ -17,21 +19,25 @@ interface DiskPieProps {
   /**
    * Named shares drawn as their own wedges inside the used share, with the
    * unaccounted remainder as "Other". Empty or absent keeps the plain
-   * used/free/reserved pie.
+   * used/free/reserved pie. Only the largest few get a wedge; see CARVE_TONES.
    */
   carve?: CarveShare[];
 }
 
 interface Slice {
   key: string;
-  /** The palette class suffix: carve-a / carve-b / other / used / free / reserved. */
+  /** The palette class suffix: carve-a / carve-b / carve-c / other / used / free / reserved. */
   tone: string;
   label: string;
   megabytes: number;
 }
 
-/** Carved wedges alternate the two carve fills; neighbours never match. */
-const CARVE_TONES = ['carve-a', 'carve-b'] as const;
+/**
+ * One fill per carved wedge, never reused, so a legend swatch means one thing.
+ * That caps the named wedges at three: the free blue and the reserved purple
+ * leave no room on this surface for a fourth hue that stays distinct.
+ */
+const CARVE_TONES = ['carve-a', 'carve-b', 'carve-c'] as const;
 
 const SIZE = 168;
 const RADIUS = 80;
@@ -100,21 +106,24 @@ function wedgePath(start: number, end: number): string {
  * share.
  *
  * Fills are --chart-used / --chart-free / --chart-reserved (and the
- * --chart-carve-* pair plus --chart-other for carved pies), validated together
+ * --chart-carve-* set plus --chart-other for carved pies), validated together
  * against --surface with the dataviz validator in dark mode, all pairs.
  */
-export function DiskPie({ mount, alsoServes = [], totalMb, usedMb, freeMb, carve = [] }: DiskPieProps) {
+export function DiskPie({ title, mount, alsoServes = [], totalMb, usedMb, freeMb, carve = [] }: DiskPieProps) {
   // The carved shares come from a different gauge (HA's sensors) than the
   // used total (Frigate's), so they can overshoot it slightly; "Other" soaks
   // up the honest remainder and clamps at zero rather than going negative.
-  const carves = carve.filter((entry) => entry.megabytes > 0);
+  // Shares past the last fill join "Other" too, smallest first.
+  const sized = carve.filter((entry) => entry.megabytes > 0);
+  const largest = new Set([...sized].sort((a, b) => b.megabytes - a.megabytes).slice(0, CARVE_TONES.length));
+  const carves = sized.filter((entry) => largest.has(entry));
   const carvedMb = carves.reduce((sum, entry) => sum + entry.megabytes, 0);
 
   const usedSlices: Slice[] = carves.length
     ? [
         ...carves.map((entry, index) => ({
           key: `carve:${entry.label}`,
-          tone: CARVE_TONES[index % CARVE_TONES.length] as string,
+          tone: CARVE_TONES[index] as string,
           label: entry.label,
           megabytes: entry.megabytes,
         })),
@@ -143,13 +152,14 @@ export function DiskPie({ mount, alsoServes = [], totalMb, usedMb, freeMb, carve
   const usedPercent = Math.round(share(usedSlices.reduce((sum, slice) => sum + slice.megabytes, 0)) * 100);
 
   const summary = [
-    `${mount}:`,
+    `${title ? `${title}, ` : ''}${mount}:`,
     ...slices.map((slice) => `${slice.label} ${formatMb(slice.megabytes)}`),
     `of ${formatMb(totalMb)} total`,
   ].join(' ');
 
   return (
     <div className="disk">
+      {title ? <h3 className="disk__title">{title}</h3> : null}
       <div className="disk__row">
         <div className="disk__chart">
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="img" aria-label={summary}>

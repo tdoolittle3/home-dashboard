@@ -62,6 +62,10 @@ export type Panel =
       entities: EntityRef[];
       /** Draw the largest filesystem Frigate reports above the rows. */
       chart?: 'disk';
+      /** Disk chart only: the host that disk is in, e.g. "ladybird". Titles the pie. */
+      diskHost?: string;
+      /** Disk chart only: more hosts to draw a root-disk pie for, by their Prometheus `host` label. */
+      hosts?: string[];
     }
   | {
       id: string;
@@ -383,6 +387,51 @@ export interface MonitoringSummary {
   logsAvailable: boolean;
 }
 
+/** Mirrors server/src/sources/storage.ts. */
+export interface RecordingTiers {
+  full: number;
+  motion: number;
+  event: number;
+}
+
+export interface CameraPolicy {
+  recording: boolean;
+  detecting: boolean;
+  continuousDays: number | null;
+  motionDays: number | null;
+  alertDays: number | null;
+  detectionDays: number | null;
+  /** Null when the camera takes no snapshots. */
+  snapshots: { defaultDays: number | null; byObject: Record<string, number> } | null;
+}
+
+export interface CameraStorage {
+  name: string;
+  usageBytes: number | null;
+  bytesPerHour: number | null;
+  policy: CameraPolicy | null;
+  /** Bytes by the rule still holding them; null until Prometheus has them. */
+  tiers: RecordingTiers | null;
+}
+
+export interface HostDisk {
+  host: string;
+  sizeBytes: number;
+  /** Free including the root-only reserve; availBytes is what is usable. */
+  freeBytes: number;
+  availBytes: number;
+  /** The host is not answering; these are its last figures, from `seenAt` (epoch seconds). */
+  stale: boolean;
+  seenAt: number | null;
+  datasets: { name: string; bytes: number }[];
+}
+
+export interface StorageSummary {
+  cameras: CameraStorage[];
+  hosts: HostDisk[];
+  problems: string[];
+}
+
 export interface SourcesSnapshot {
   frigate: SourceResult<FrigateSummary> | null;
   jellyfin: SourceResult<JellyfinSummary> | null;
@@ -391,6 +440,7 @@ export interface SourcesSnapshot {
   adguard: SourceResult<AdguardSummary> | null;
   llamaSwap: SourceResult<LlamaSwapSummary> | null;
   monitoring: SourceResult<MonitoringSummary> | null;
+  storage: SourceResult<StorageSummary> | null;
   /** Liveness pings for the generic link tiles; null when no link has a health url. */
   linkHealth: SourceResult<LinkHealth[]> | null;
 }
