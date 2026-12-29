@@ -12,17 +12,17 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fastify/static": "^8.0.4",
+    "@fastify/static": "^11.0.0",
     "dotenv": "^16.4.7",
-    "fastify": "^5.2.1",
+    "fastify": "^5.12.6",
     "mqtt": "^5.10.3",
-    "ws": "^8.18.0"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",
     "@types/ws": "^8.5.13",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
   }
 }
