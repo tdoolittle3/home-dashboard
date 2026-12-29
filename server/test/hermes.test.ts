@@ -159,6 +159,18 @@ describe('POST /api/chat/hermes', () => {
     expect(eventsOf((await post({ message: 'x' })).body).at(-1)).toMatchObject({ type: 'error' });
   });
 
+  it('says Hermes is starting when it is not ready for turns yet', async () => {
+    await start((send, res) => {
+      send('error', { message: 'runtime_draining' });
+      send('done');
+      res.end();
+    });
+    expect(eventsOf((await post({ message: 'x' })).body)[1]).toEqual({
+      type: 'error',
+      message: 'Hermes is starting - try again in a moment',
+    });
+  });
+
   it('explains a conversation Hermes has lost', async () => {
     await start(() => {}, 404);
     const res = await post({ message: 'x', sessionId: 'dash_00000000-0000-0000-0000-000000000000' });

@@ -116,6 +116,8 @@ export function createTranslator(): (frame: Frame) => HermesEvent[] {
       case 'run.failed':
         return error(`Hermes could not finish${data['turn_exit_reason'] ? `: ${str(data['turn_exit_reason'])}` : ''}`);
       case 'error':
+        // For the first seconds after a restart Hermes accepts the turn, then sends only this.
+        if (str(data['message']).includes('runtime_draining')) return error('Hermes is starting - try again in a moment');
         return error(str(data['message']) || 'Hermes reported an error');
       case 'done':
         return [{ type: 'done' }];
