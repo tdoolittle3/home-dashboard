@@ -31,28 +31,13 @@ describe('createLinkHealthSource', () => {
     expect(result?.latencyMs).not.toBeNull();
   });
 
-  it('reports a gateway answer down - the proxy covering for a dead backend', async () => {
-    const port = await listen(502);
+  it.each([502, 503, 504])('reports a %i down - a proxy or serve-probe covering for a dead backend', async (status) => {
+    const port = await listen(status);
     const source = createLinkHealthSource([
       { label: 'x', url: 'http://x.ts.net', health: `http://127.0.0.1:${port}/` },
     ]);
     const [result] = await source();
-    expect(result).toMatchObject({ label: 'x', up: false, status: 502, error: 'HTTP 502 from the proxy' });
-  });
-
-  it('dials the pinned address instead of resolving the health hostname', async () => {
-    const port = await listen(200);
-    // A name that must not resolve: only the resolve pin can make this reachable.
-    const source = createLinkHealthSource([
-      {
-        label: 'x',
-        url: 'https://x.ts.net',
-        health: `http://pinned.invalid:${port}/`,
-        resolve: '127.0.0.1',
-      },
-    ]);
-    const [result] = await source();
-    expect(result).toMatchObject({ label: 'x', up: true, status: 200 });
+    expect(result).toMatchObject({ label: 'x', up: false, status, error: `HTTP ${status} from the proxy` });
   });
 
   it('reports a refused connection down with the error', async () => {

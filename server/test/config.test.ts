@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
@@ -112,21 +113,31 @@ describe('loadConfig', () => {
     expect(() => load({ panels: [] })).toThrow(/HA_TOKEN is required/);
   });
 
-  it('accepts a link with group, icon and a resolve-pinned health url', () => {
+  it('accepts a link with group, icon and a health url', () => {
     const config = load({
       panels: [],
       links: [
         {
           label: 'Hermes',
           url: 'https://x.ts.net:9119',
-          health: 'https://x.ts.net:9119/',
-          resolve: '100.64.0.1',
+          health: 'http://192.168.0.13:9103/health/hermes',
           group: 'Apps',
           icon: 'bot',
         },
       ],
     });
-    expect(config.dashboard.links[0]).toMatchObject({ resolve: '100.64.0.1', group: 'Apps', icon: 'bot' });
+    expect(config.dashboard.links[0]).toMatchObject({ group: 'Apps', icon: 'bot' });
+  });
+
+  it('ships health urls the container can reach', () => {
+    process.env['DASHBOARD_CONFIG'] = fileURLToPath(new URL('../../config/dashboard.json', import.meta.url));
+    const { links } = loadConfig().dashboard;
+    // No tailnet DNS in the container, and `tailscale serve` refuses bridge traffic.
+    const unreachable = links.filter((link) => link.health && /\.ts\.net$|^100\./.test(new URL(link.health).hostname));
+    expect(unreachable).toEqual([]);
+    for (const label of ['Hermes', 'Hermes Reports']) {
+      expect(links.find((link) => link.label === label)?.health).toBeTruthy();
+    }
   });
 
   const invalid: [string, unknown, RegExp][] = [
@@ -170,19 +181,6 @@ describe('loadConfig', () => {
       'a non-http link',
       { panels: [], links: [{ label: 'x', url: 'javascript:alert(1)' }] },
       /http\(s\)/,
-    ],
-    [
-      'a link resolve without a health url',
-      { panels: [], links: [{ label: 'x', url: 'http://x.ts.net', resolve: '100.64.0.1' }] },
-      /no "health" url/,
-    ],
-    [
-      'a link resolve that is not an IP',
-      {
-        panels: [],
-        links: [{ label: 'x', url: 'http://x.ts.net', health: 'http://x.ts.net/', resolve: 'evil.example' }],
-      },
-      /not an IP/,
     ],
     [
       'a link with an empty group',
