@@ -197,6 +197,29 @@ describe('api routes', () => {
       });
     });
 
+    it('tells Kokoro a Hindi voice is reading English, and leaves other voices alone', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () => new Response('mp3', { status: 200 }));
+      const sent = (call: number) => JSON.parse(String(fetchSpy.mock.calls[call]![1]?.body));
+      await start(makeConfig({ tts: { ...TTS, voice: 'hm_omega' } }));
+      await say({ text: 'hi' });
+      expect(sent(0)).toMatchObject({ voice: 'hm_omega', lang_code: 'b' });
+      await app.close();
+      await start(makeConfig({ tts: TTS }));
+      await say({ text: 'hi' });
+      expect(sent(1)).not.toHaveProperty('lang_code');
+    });
+
+    it("spells out how to say the assistant's name", async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('mp3', { status: 200 }));
+      await start(makeConfig({ tts: TTS }));
+      await say({ text: "I am Pradeep. PRADEEP's here, not Pradeepa." });
+      expect(JSON.parse(String(fetchSpy.mock.calls[0]![1]?.body)).input).toBe(
+        "I am [Pradeep](/pɹədˈiːp/). [Pradeep](/pɹədˈiːp/)'s here, not Pradeepa.",
+      );
+    });
+
     it('surfaces upstream failures as 502 with the detail', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('voice not found', { status: 400 }));
       await start(makeConfig({ tts: TTS }));

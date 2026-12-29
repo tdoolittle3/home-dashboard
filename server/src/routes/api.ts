@@ -417,6 +417,11 @@ export function registerApiRoutes(
    */
   const TTS_MAX_CHARS = 1_000;
   const TTS_TIMEOUT_MS = 30_000;
+  /**
+   * Kokoro guesses names it does not know: "Pradeep" came out as "PRAD-eep".
+   * [word](/phonemes/) spells the sound out: "pruh-DEEP".
+   */
+  const sayNames = (text: string) => text.replace(/\bpradeep\b/gi, '[Pradeep](/pɹədˈiːp/)');
 
   app.post<{ Body: { text?: unknown; speed?: unknown } }>('/api/tts', async (request, reply) => {
     const tts = config.tts;
@@ -445,7 +450,10 @@ export function registerApiRoutes(
         body: JSON.stringify({
           model: 'kokoro',
           voice: tts.voice,
-          input: text,
+          input: sayNames(text),
+          // Kokoro picks the language from the voice name, so a Hindi voice
+          // (hf_, hm_) has to be told that the text is English.
+          ...(/^h[fm]_/.test(tts.voice) ? { lang_code: 'b' } : {}),
           response_format: 'mp3',
           speed: Number.isFinite(speed) && speed >= 0.5 && speed <= 2 ? speed : 1.0,
           stream: true,
