@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
-const OWNED_ENV = /^(HA_|FRIGATE_|MESH_|LLAMA_|STT_|TTS_|HOST_|DOCKER_|DASHBOARD_|PORT$|JELLYFIN_|IMMICH_|ADGUARD_|UPTIME_)/;
+const OWNED_ENV = /^(HA_|FRIGATE_|MESH_|LLAMA_|HERMES_|STT_|TTS_|HOST_|DOCKER_|DASHBOARD_|PORT$|JELLYFIN_|IMMICH_|ADGUARD_|UPTIME_)/;
 
 let dir: string;
 let saved: NodeJS.ProcessEnv;
@@ -47,6 +47,15 @@ describe('loadConfig', () => {
     expect(load({ panels: [] }).tts).toEqual({ baseUrl: 'http://tts.local:9000', voice: 'af_heart' });
     process.env['TTS_BASE_URL'] = 'off';
     expect(load({ panels: [] }).tts).toBeNull();
+  });
+
+  it('takes a Hermes URL only when it names a profile', () => {
+    expect(load({ panels: [] }).hermes).toBeNull();
+    process.env['HERMES_API_KEY'] = 'k';
+    process.env['HERMES_BASE_URL'] = 'http://hermes.local:8642/p/dashboard/';
+    expect(load({ panels: [] }).hermes).toEqual({ baseUrl: 'http://hermes.local:8642/p/dashboard', apiKey: 'k' });
+    process.env['HERMES_BASE_URL'] = 'http://hermes.local:8642';
+    expect(() => load({ panels: [] })).toThrow(/must name a Hermes profile/);
   });
 
   it('derives the watch, control and camera allowlists from panels', () => {

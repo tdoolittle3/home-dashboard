@@ -157,7 +157,7 @@ export interface OsUpdateRef {
   affects: string;
 }
 
-/** The topbar assistant button and chat overlay; `model` is the llama-swap model /api/chat talks to. */
+/** The assistant button and chat overlay; `model` is the llama-swap model Quick mode talks to. */
 export interface AssistantConfig {
   model: string;
 }
@@ -535,6 +535,8 @@ export interface Snapshot {
   mesh: MeshSummary | null;
   /** True when the server was started with HOST_RESTART=1. */
   hostRestart: boolean;
+  /** The chat can offer its Hermes mode. */
+  hermes: boolean;
 }
 
 export type ControlAction = 'turn_on' | 'turn_off' | 'toggle';

@@ -1,8 +1,9 @@
-import { Readable } from 'node:stream';
+import { PassThrough, Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../config.js';
 import type { HaClient } from '../ha/client.js';
+import { HERMES_SESSION_ID, HermesClient, HermesError, type HermesEvent } from '../hermes.js';
 import type { MeshClient } from '../mesh/client.js';
 import type { SnapshotBuilder } from '../snapshot.js';
 import { fetchWithTimeout, getJson } from '../sources/http.js';
@@ -188,12 +189,12 @@ export function registerApiRoutes(
   });
 
   /**
-   * The assistant chat: relays one conversation turn to llama-swap on the
+   * The assistant chat's Quick mode: relays one conversation turn to llama-swap on the
    * inference box and streams the completion back as the same SSE the browser
    * would get from llama-swap directly - except the API key stays server-side,
    * like every other credential here. The model comes from dashboard.json's
-   * "assistant", so pointing the button at a different model (or a future
-   * agent harness) is a config change, not a code change.
+   * "assistant", so pointing the button at a different model is a config
+   * change, not a code change.
    */
   const CHAT_ROLES = new Set(['user', 'assistant']);
   const CHAT_MAX_MESSAGES = 40;
@@ -272,6 +273,66 @@ export function registerApiRoutes(
       .header('Cache-Control', 'no-store')
       .header('X-Accel-Buffering', 'no')
       .send(Readable.fromWeb(upstream.body as unknown as WebReadableStream<Uint8Array>));
+  });
+
+  /**
+   * The chat's Hermes mode. Hermes keeps the conversation itself, so a turn is
+   * one message plus the session id handed out by the first one. Tool runs can
+   * take minutes (an image render alone is budgeted 15), hence the ceiling;
+   * leaving or pressing Stop closes the reply, which stops the run.
+   */
+  const HERMES_TIMEOUT_MS = 20 * 60_000;
+  /** Something on the wire while a tool runs quietly, so nothing in between gives up on the reply. */
+  const HERMES_KEEPALIVE_MS = 15_000;
+  const hermes = config.hermes ? new HermesClient(config.hermes) : null;
+
+  app.post('/api/chat/hermes', async (request, reply) => {
+    if (!hermes) return reply.code(503).send({ error: 'Hermes is not configured' });
+
+    const body = (request.body ?? {}) as { message?: unknown; sessionId?: unknown };
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    if (!message || message.length > CHAT_MAX_CHARS) {
+      return reply.code(400).send({ error: `message must be 1-${CHAT_MAX_CHARS} chars` });
+    }
+    const sessionId = body.sessionId ?? null;
+    if (sessionId !== null && (typeof sessionId !== 'string' || !HERMES_SESSION_ID.test(sessionId))) {
+      return reply.code(400).send({ error: 'unknown session' });
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), HERMES_TIMEOUT_MS);
+    reply.raw.on('close', () => {
+      clearTimeout(timer);
+      controller.abort();
+    });
+
+    let events: AsyncGenerator<HermesEvent>;
+    try {
+      events = await hermes.startTurn(sessionId, message, controller.signal);
+    } catch (error) {
+      const status = error instanceof HermesError ? error.status : 502;
+      return reply.code(status).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+
+    const stream = new PassThrough();
+    const keepalive = setInterval(() => stream.write(': keepalive\n\n'), HERMES_KEEPALIVE_MS);
+    void (async () => {
+      try {
+        for await (const event of events) {
+          if (stream.destroyed) break;
+          stream.write(`data: ${JSON.stringify(event)}\n\n`);
+        }
+      } finally {
+        clearInterval(keepalive);
+        stream.end();
+      }
+    })();
+
+    return reply
+      .header('Content-Type', 'text/event-stream')
+      .header('Cache-Control', 'no-store')
+      .header('X-Accel-Buffering', 'no')
+      .send(stream);
   });
 
   /**

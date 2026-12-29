@@ -47,6 +47,9 @@ toggle the allowlisted entities. That is the same trust level as Frigate's unaut
 already on that LAN — but it means this must stay behind Tailscale/LAN and must never be
 port-forwarded.
 
+Setting `HERMES_*` widens that: everyone who can open the page can then use the tools of the Hermes
+profile it names. Give the dashboard its own profile, without shell, code or file access.
+
 ---
 
 ## Layout
@@ -71,6 +74,8 @@ config/           dashboard.json — which panels exist, edited without a rebuil
 | `GET /api/dashboard` | full snapshot: panels, entity states, service summaries |
 | `GET /api/stream` | SSE — `snapshot`, `state`, `ha`, `sources` events |
 | `POST /api/action` | `{entity_id, action}` where action is `turn_on`/`turn_off`/`toggle` |
+| `POST /api/chat` | the chat's Quick mode: `{messages}` relayed to llama-swap, streamed back as SSE |
+| `POST /api/chat/hermes` | the chat's Hermes mode: `{message, sessionId?}`, streamed back as SSE; closing the reply stops the run |
 | `GET /api/camera/:name/snapshot?h=360` | proxied Frigate still |
 | `GET /api/camera/:name/stream?h=1080&fps=5` | proxied Frigate MJPEG, open-ended; the client abort tears down the upstream |
 | `GET /api/camera/:name/live.m3u8` + `hls/*` | HLS (fMP4) relayed from Frigate's go2rtc — what iPhone Safari plays in a `<video>` |

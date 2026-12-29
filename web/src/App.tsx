@@ -42,7 +42,7 @@ export function App() {
   // Held here, not in the panel: opening this tall fold makes the desktop
   // columns re-deal, and a panel that changes column remounts and forgets.
   const [storageOpen, setStorageOpen] = useState(false);
-  const chat = useAssistantChat();
+  const chat = useAssistantChat(snapshot?.hermes ?? false);
   const speaker = useSpeaker();
   // Only a turn that began at the mic is answered out loud; typing stays quiet.
   const voiceTurnRef = useRef(false);
@@ -54,6 +54,12 @@ export function App() {
     speaker.feed(replySoFar, !chat.busy);
     if (!chat.busy) voiceTurnRef.current = false;
   }, [replySoFar, chat.busy]);
+
+  /** Stops any spoken reply, and keeps the rest of this one from being read out. */
+  const hush = () => {
+    voiceTurnRef.current = false;
+    speaker.stop();
+  };
 
   if (!snapshot) {
     return (
@@ -209,16 +215,30 @@ export function App() {
           messages={chat.messages}
           busy={chat.busy}
           error={chat.error}
+          mode={chat.mode}
+          onModeChange={
+            snapshot.hermes
+              ? (mode) => {
+                  hush();
+                  chat.setMode(mode);
+                }
+              : null
+          }
           onSend={(text) => {
-            voiceTurnRef.current = false;
-            speaker.stop();
+            hush();
             void chat.send(text);
+          }}
+          onStop={() => {
+            hush();
+            chat.stop();
+          }}
+          onNewChat={() => {
+            hush();
+            chat.reset();
           }}
           onClose={() => {
             setChatOpen(false);
-            voiceTurnRef.current = false;
-            speaker.stop();
-            chat.reset();
+            hush();
           }}
         />
       ) : null}
