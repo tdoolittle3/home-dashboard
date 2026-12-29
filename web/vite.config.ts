@@ -15,5 +15,10 @@ export default defineConfig({
       '/adsb': { target: API_TARGET, changeOrigin: true },
     },
   },
-  build: { outDir: 'dist', sourcemap: true },
+  build: {
+    outDir: 'dist',
+    sourcemap: true,
+    // Vite 6's default floor, pinned: newer defaults assume a 2023+ browser, and /tv runs in the Fire OS 7 WebView.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+  },
 });

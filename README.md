@@ -88,7 +88,7 @@ Server-sent events rather than a WebSocket: data only ever flows server → brow
 
 ## Setup
 
-Requires Node 22+.
+Requires Node 24+.
 
 ```bash
 npm install

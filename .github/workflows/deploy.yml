@@ -40,10 +40,10 @@ jobs:
     outputs:
       bundle: ${{ steps.bundle.outputs.name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run typecheck
@@ -61,7 +61,7 @@ jobs:
     environment: prod
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Join tailnet (ephemeral tag:ci node)
         uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3
