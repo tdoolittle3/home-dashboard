@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createServer, request, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -181,16 +181,21 @@ describe('POST /api/chat/hermes', () => {
   it('stops the run when the browser goes away', async () => {
     await start((send) => send('run.started'));
     const url = await app.listen({ port: 0, host: '127.0.0.1' });
-    const controller = new AbortController();
-    const response = await fetch(`${url}/api/chat/hermes`, {
+    // Not fetch: after an abort, Node 22's opens a spare idle connection that
+    // app.close() then waits on forever.
+    const payload = JSON.stringify({ message: 'long job' });
+    const browser = request(`${url}/api/chat/hermes`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: 'long job' }),
-      signal: controller.signal,
+      agent: false,
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
     });
-    await response.body!.getReader().read();
+    browser.on('error', () => {});
+    await new Promise<void>((resolve) => {
+      browser.on('response', (res) => res.on('error', () => {}).once('data', () => resolve()));
+      browser.end(payload);
+    });
     await new Promise((resolve) => setTimeout(resolve, 50));
-    controller.abort();
+    browser.destroy();
     await vi.waitFor(() => expect(calls.at(-1)?.path).toBe('/p/dashboard/v1/runs/run_1/stop'));
   });
 });
