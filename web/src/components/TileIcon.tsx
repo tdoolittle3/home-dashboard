@@ -67,6 +67,13 @@ const GLYPHS: Record<string, ReactNode> = {
     </>
   ),
   plane: <path d="M21.5 2.5 11 13M21.5 2.5l-6.8 18.7-3.2-8.2-8.2-3.2Z" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h17" />
+      <path d="M12 3.5c-4.6 4.8-4.6 12.2 0 17 4.6-4.8 4.6-12.2 0-17Z" />
+    </>
+  ),
   radio: (
     <>
       <circle cx="12" cy="10.5" r="1.8" />
