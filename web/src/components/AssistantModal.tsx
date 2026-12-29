@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { ChatMessage } from '../useAssistantChat';
+import { toolLabel, type ToolStep } from '../hermesEvents';
+import type { ChatMessage, ChatMode } from '../useAssistantChat';
 
 interface AssistantModalProps {
   /** The dashboard title, so the chat's brand bar reads like the page it covers. */
@@ -7,7 +8,13 @@ interface AssistantModalProps {
   messages: ChatMessage[];
   busy: boolean;
   error: string | null;
+  mode: ChatMode;
+  /** Null when only one backend is configured, which hides the switch. */
+  onModeChange: ((mode: ChatMode) => void) | null;
   onSend: (text: string) => void;
+  /** Ends the reply in flight, keeping what has arrived. */
+  onStop: () => void;
+  onNewChat: () => void;
   onClose: () => void;
 }
 
@@ -26,14 +33,31 @@ export function splitThink(raw: string): { thinking: string; answer: string } {
   return { thinking: raw.slice(start + 7, end), answer: raw.slice(0, start) + raw.slice(end + 8) };
 }
 
+const TOOL_MARK: Record<ToolStep['state'], string> = { started: '…', completed: '✓', failed: '✕' };
+const MODES: { id: ChatMode; label: string }[] = [
+  { id: 'quick', label: 'Quick' },
+  { id: 'hermes', label: 'Hermes' },
+];
+
 /**
  * The full-screen chat overlay behind the floating mic. The conversation
  * itself lives in useAssistantChat up in App - the mic speaks into it from
- * outside this overlay - and App resets it on close, so closing is still a
- * fresh conversation, which suits a wall dashboard better than a transcript
- * that quietly grows forever.
+ * outside this overlay - so closing only hides it: a Hermes turn can run for
+ * minutes, and it keeps going meanwhile. "New" is what starts over; a page
+ * reload does too.
  */
-export function AssistantModal({ title, messages, busy, error, onSend, onClose }: AssistantModalProps) {
+export function AssistantModal({
+  title,
+  messages,
+  busy,
+  error,
+  mode,
+  onModeChange,
+  onSend,
+  onStop,
+  onNewChat,
+  onClose,
+}: AssistantModalProps) {
   const [draft, setDraft] = useState('');
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -133,13 +157,42 @@ export function AssistantModal({ title, messages, busy, error, onSend, onClose }
       </header>
       <div className="assistant__sub">
         <span className="assistant__subtitle">{chatTitle}</span>
+        {onModeChange ? (
+          <div className="assistant__modes" role="group" aria-label="Who answers">
+            {MODES.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                className="assistant__mode"
+                aria-pressed={mode === id}
+                title={mode === id ? undefined : 'Switching starts a new chat'}
+                onClick={() => onModeChange(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <button
+          type="button"
+          className="toggle toggle--small"
+          disabled={messages.length === 0}
+          onClick={onNewChat}
+          aria-label="New chat"
+        >
+          New
+        </button>
         <button type="button" className="assistant__close" onClick={onClose} aria-label="Close the chat">
           ✕
         </button>
       </div>
       <div className="assistant__scroll" ref={scrollRef}>
         {messages.length === 0 ? (
-          <p className="empty">Runs on Snibbly, right here on the LAN. A cold model takes a moment to load.</p>
+          <p className="empty">
+            {mode === 'hermes'
+              ? 'Hermes can look things up and use its tools, so an answer can take a few minutes. Closing the chat leaves it working.'
+              : 'Runs on Snibbly, right here on the LAN. A cold model takes a moment to load.'}
+          </p>
         ) : null}
         {messages.map((message, index) => {
           if (message.role === 'user') {
@@ -156,6 +209,16 @@ export function AssistantModal({ title, messages, busy, error, onSend, onClose }
           const streaming = busy && index === messages.length - 1;
           return (
             <div key={index} className="assistant__msg">
+              {message.tools?.length ? (
+                <ul className="assistant__tools">
+                  {message.tools.map((tool, step) => (
+                    <li key={step} className={`assistant__tool assistant__tool--${tool.state}`}>
+                      <span aria-hidden="true">{TOOL_MARK[tool.state]}</span> {toolLabel(tool.name)}
+                      {tool.preview ? <span className="assistant__toolnote"> {tool.preview}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {answerText ? (
                 answerText
               ) : thinkingText && streaming ? (
@@ -165,6 +228,7 @@ export function AssistantModal({ title, messages, busy, error, onSend, onClose }
               ) : (
                 ''
               )}
+              {message.notice ? <p className="assistant__notice">{message.notice}</p> : null}
             </div>
           );
         })}
@@ -186,9 +250,15 @@ export function AssistantModal({ title, messages, busy, error, onSend, onClose }
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
         />
-        <button type="submit" className="toggle" disabled={busy || draft.trim().length === 0}>
-          Send
-        </button>
+        {busy ? (
+          <button type="button" className="toggle" onClick={onStop}>
+            Stop
+          </button>
+        ) : (
+          <button type="submit" className="toggle" disabled={draft.trim().length === 0}>
+            Send
+          </button>
+        )}
       </form>
     </div>
   );

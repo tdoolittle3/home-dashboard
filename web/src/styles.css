@@ -2774,6 +2774,7 @@ body {
 }
 
 .assistant__subtitle {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -2833,6 +2834,57 @@ body {
   border-bottom-right-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+/* Quick / Hermes: one pill, two halves. */
+.assistant__modes {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.assistant__mode {
+  padding: 4px 11px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.assistant__mode[aria-pressed="true"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.assistant__mode:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* What Hermes did on the way to the answer, one line per tool call. */
+.assistant__tools {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+.assistant__toolnote {
+  opacity: 0.75;
+}
+
+.assistant__notice {
+  margin: 6px 0 0;
+  font-size: var(--fs-sm);
+  font-style: italic;
+  color: var(--text-dim);
 }
 
 /* The model reasoning out loud, shown only until the answer's first token. */

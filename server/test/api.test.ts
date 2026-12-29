@@ -12,6 +12,7 @@ function makeConfig(over: Partial<AppConfig> = {}): AppConfig {
     ha: { baseUrl: 'http://ha.invalid', token: 't' },
     frigate: null,
     llamaSwap: null,
+    hermes: null,
     stt: null,
     tts: null,
     mesh: null,

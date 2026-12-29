@@ -58,6 +58,8 @@ export interface Snapshot {
   mesh: MeshSummary | null;
   /** True when HOST_RESTART is on, so the footer shows its restart button. */
   hostRestart: boolean;
+  /** HERMES_* is configured, so the chat offers its Hermes mode. */
+  hermes: boolean;
 }
 
 function attr(state: HassState, key: string): string | null {
@@ -187,6 +189,7 @@ export class SnapshotBuilder {
       sources: await this.sources(),
       mesh: this.#mesh?.summary() ?? null,
       hostRestart: this.#config.hostRestart !== null,
+      hermes: this.#config.hermes !== null,
     };
   }
 }

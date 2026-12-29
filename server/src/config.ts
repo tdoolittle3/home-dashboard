@@ -202,9 +202,9 @@ export interface OsUpdateRef {
 }
 
 /**
- * The topbar assistant button and its chat overlay. `model` is the llama-swap
- * model /api/chat talks to; swapping in a future agent harness is changing
- * this one value. Needs LLAMA_SWAP_BASE_URL and LLAMA_SWAP_API_KEY to answer.
+ * The assistant button and its chat overlay. `model` is the llama-swap model
+ * the chat's Quick mode talks to; it needs LLAMA_SWAP_BASE_URL and
+ * LLAMA_SWAP_API_KEY to answer. Hermes mode is configured by HERMES_* alone.
  */
 export interface AssistantConfig {
   model: string;
@@ -273,6 +273,12 @@ export interface AppConfig {
    * baseUrl for a plain single-door llama-swap deployment.
    */
   llamaSwap: { baseUrl: string; apiKey: string; uiBaseUrl: string } | null;
+  /**
+   * The Hermes agent's API server, for the chat's Hermes mode. `baseUrl` always
+   * names a profile (/p/<name>): the bare URL is the full Operator, shell and
+   * all, and this page has no login, so reaching it has to be spelled out.
+   */
+  hermes: { baseUrl: string; apiKey: string } | null;
   /** whisper.cpp server for the assistant's mic button (stacks/stt on ladybird). */
   stt: { baseUrl: string } | null;
   /**
@@ -711,6 +717,11 @@ export function loadConfig(): AppConfig {
   const llamaSwapBase = optional('LLAMA_SWAP_BASE_URL');
   const llamaSwapKey = optional('LLAMA_SWAP_API_KEY');
   const llamaSwapUiBase = optional('LLAMA_SWAP_UI_BASE_URL');
+  const hermesBase = optional('HERMES_BASE_URL');
+  const hermesKey = optional('HERMES_API_KEY');
+  if (hermesBase && !/^https?:\/\/[^/]+\/p\/[\w-]+\/?$/.test(hermesBase)) {
+    throw new Error('HERMES_BASE_URL must name a Hermes profile, like http://host:8642/p/dashboard');
+  }
   const sttBase = optional('STT_BASE_URL');
   const prometheusBase = optional('PROMETHEUS_BASE_URL');
   const lokiBase = optional('LOKI_BASE_URL');
@@ -747,6 +758,7 @@ export function loadConfig(): AppConfig {
             uiBaseUrl: stripTrailingSlash(llamaSwapUiBase || llamaSwapBase),
           }
         : null,
+    hermes: hermesBase && hermesKey ? { baseUrl: stripTrailingSlash(hermesBase), apiKey: hermesKey } : null,
     stt: sttBase ? { baseUrl: stripTrailingSlash(sttBase) } : null,
     tts:
       ttsBase.toLowerCase() === 'off'
