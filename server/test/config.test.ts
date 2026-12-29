@@ -42,7 +42,7 @@ describe('loadConfig', () => {
   });
 
   it('defaults TTS to Kokoro on ladybird, and TTS_BASE_URL=off turns it off', () => {
-    expect(load({ panels: [] }).tts).toEqual({ baseUrl: 'http://192.168.0.13:8880', voice: 'am_michael' });
+    expect(load({ panels: [] }).tts).toEqual({ baseUrl: 'http://192.168.0.13:8880', voice: 'hm_omega' });
     process.env['TTS_BASE_URL'] = 'http://tts.local:9000/';
     process.env['TTS_VOICE'] = 'af_heart';
     expect(load({ panels: [] }).tts).toEqual({ baseUrl: 'http://tts.local:9000', voice: 'af_heart' });

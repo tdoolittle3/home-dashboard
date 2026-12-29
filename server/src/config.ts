@@ -749,7 +749,7 @@ export function loadConfig(): AppConfig {
     tts:
       ttsBase.toLowerCase() === 'off'
         ? null
-        : { baseUrl: stripTrailingSlash(ttsBase), voice: optional('TTS_VOICE') ?? 'am_michael' },
+        : { baseUrl: stripTrailingSlash(ttsBase), voice: optional('TTS_VOICE') ?? 'hm_omega' },
     adsb: adsbHost ? { baseUrl: `http://${adsbHost}` } : null,
     hostRestart:
       optional('HOST_RESTART') === '1'
