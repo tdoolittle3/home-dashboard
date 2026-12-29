@@ -312,11 +312,11 @@ A link's optional `group` names the Services panel section it sits under (sectio
 order) and `icon` picks the tile glyph from `web/src/components/TileIcon.tsx`. The `health` URL is
 what the server pings for the up/down dot — a LAN address, since the ping leaves from inside the
 container. Services published only through `tailscale serve` (Hermes on 9119, Hermes Reports on
-9123, Vaultwarden's HTTPS front door on 8443) bind loopback plus the host's Tailscale IP, so there
-is no LAN health target; their `health` keeps the ts.net hostname — TLS verifies against it — and
-`resolve` pins that hostname to the Tailscale IP, because the container has no tailnet DNS. Through
-that proxy a `502`/`503`/`504` answer means the backend is dead, so those three statuses turn the
-dot red where any other HTTP answer counts as up.
+9123) have no LAN port, and since Tailscale 1.104 the serve ports refuse connections from Docker
+bridge networks, so the container cannot ping them at all. Their `health` points at the serve-probe
+on ladybird (`http://192.168.0.13:9103/health/<name>`, home-automation `docs/monitoring.md`), which
+makes the real HTTPS request from the host and answers `200` or `503`. `502`/`503`/`504` turn the
+dot red; any other HTTP answer counts as up.
 
 ---
 
