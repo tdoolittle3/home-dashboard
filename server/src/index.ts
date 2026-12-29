@@ -70,9 +70,9 @@ async function main(): Promise<void> {
       prefix: '/',
       // Hashed build assets never change, so they cache forever. Everything else (index.html above all) must
       // revalidate, or a phone keeps an old shell pointing at a bundle the last deploy deleted: a blank page.
-      setHeaders: (res, filePath) => {
+      setHeaders: (reply, filePath) => {
         const hashed = /[\\/]assets[\\/]/.test(filePath);
-        res.setHeader('Cache-Control', hashed ? 'public, max-age=31536000, immutable' : 'no-store');
+        reply.header('Cache-Control', hashed ? 'public, max-age=31536000, immutable' : 'no-store');
       },
     });
     // Client-side routing: anything that is not an API call falls back to the app shell.
