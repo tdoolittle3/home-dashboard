@@ -44,7 +44,7 @@ const MODES: { id: ChatMode; label: string }[] = [
  * itself lives in useAssistantChat up in App - the mic speaks into it from
  * outside this overlay - so closing only hides it: a Hermes turn can run for
  * minutes, and it keeps going meanwhile. "New" is what starts over; a page
- * reload does too.
+ * reload or half an hour without a turn does too.
  */
 export function AssistantModal({
   title,

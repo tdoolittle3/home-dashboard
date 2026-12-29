@@ -10,6 +10,10 @@ const MODE_KEY = 'assistant-mode';
 /** /api/chat refuses more than 40 messages; an odd count keeps a user turn first. */
 const QUICK_HISTORY = 39;
 
+/** On a shared screen the next person should not find the last one's conversation. */
+const IDLE_RESET_MS = 30 * 60_000;
+const IDLE_CHECK_MS = 30_000;
+
 /** One OpenAI-style streaming chunk, trimmed to the fields the chat reads. */
 interface ChatChunk {
   choices?: { delta?: { content?: string; reasoning_content?: string } }[];
@@ -57,7 +61,8 @@ const isBlank = (message: ChatMessage) => message.content === '' && !message.too
  * The two backends keep history in different places: the quick model gets the
  * whole conversation posted every turn, while Hermes stores its own and is
  * only sent the new message and a session id. Switching between them therefore
- * starts a new chat. reset() is that new chat; stop() ends the reply in flight
+ * starts a new chat. reset() is that new chat, and also happens after half an
+ * hour without a turn; stop() ends the reply in flight
  * and keeps what arrived. Both abort the fetch, which the server passes on.
  */
 export function useAssistantChat(hermesAvailable: boolean) {
@@ -176,6 +181,17 @@ export function useAssistantChat(hermesAvailable: boolean) {
     setMessages([]);
     setError(null);
   }
+
+  // Counts from the last message or finished reply, never during one. Checked
+  // against the clock rather than one long timer, which a sleeping tablet pauses.
+  useEffect(() => {
+    if (busy || (messages.length === 0 && !error)) return;
+    const idleSince = Date.now();
+    const timer = window.setInterval(() => {
+      if (Date.now() - idleSince >= IDLE_RESET_MS) reset();
+    }, IDLE_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [messages, busy, error]);
 
   function setMode(next: ChatMode) {
     if (next === mode) return;
