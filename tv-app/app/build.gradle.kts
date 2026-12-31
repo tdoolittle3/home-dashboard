@@ -52,8 +52,8 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // The ntfy JSON stream and attachment fetches; okhttp's zero read-timeout
     // is what keeps the long-lived subscription open.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
