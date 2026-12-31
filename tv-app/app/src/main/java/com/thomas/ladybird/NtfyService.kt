@@ -129,7 +129,7 @@ class NtfyService : Service() {
                     if (!response.isSuccessful) throw IOException("ntfy answered ${response.code}")
                     Log.i(TAG, "ntfy stream open: $base/$topics (since=${since ?: "now"})")
                     backoffMs = 2_000L
-                    val source = response.body?.source() ?: throw IOException("ntfy stream had no body")
+                    val source = response.body.source()
                     while (true) {
                         val line = source.readUtf8Line() ?: break
                         handleLine(line)
