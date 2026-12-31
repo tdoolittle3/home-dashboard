@@ -66,7 +66,7 @@ object OverlayController {
     private fun fetchBitmap(client: OkHttpClient, url: String): Bitmap? = try {
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw IllegalStateException("attachment answered ${response.code}")
-            val bytes = response.body?.bytes() ?: ByteArray(0)
+            val bytes = response.body.bytes()
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             val options = BitmapFactory.Options().apply {

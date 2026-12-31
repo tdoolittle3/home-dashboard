@@ -12,7 +12,7 @@ The full contract (extras, topics, priorities, `/tv?room=` params) is in [CONTRA
 
 ## Build (headless Linux)
 
-Requires JDK 17 and the Android SDK (platform 34). One-time setup:
+Requires JDK 17 and the Android SDK (platform 37). One-time setup:
 
 ```sh
 sudo apt-get install -y openjdk-17-jdk-headless   # or any Temurin/OpenJDK 17
@@ -22,7 +22,7 @@ curl -o /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-l
 unzip /tmp/clt.zip -d /tmp/clt
 mv /tmp/clt/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
 yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
-$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-34' 'build-tools;34.0.0' 'platform-tools'
+$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0' 'platform-tools'
 ```
 
 Then, from `tv-app/`:

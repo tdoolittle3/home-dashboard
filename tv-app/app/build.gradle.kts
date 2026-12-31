@@ -1,6 +1,6 @@
 plugins {
+    // Kotlin support is built into AGP 9; applying kotlin.android here is an error.
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // The fleet keystore, injected by CI (and usable locally). Without it, release
@@ -11,12 +11,14 @@ val tvKeystore: String? = System.getenv("TV_KEYSTORE_FILE")?.takeIf { it.isNotBl
 
 android {
     namespace = "com.thomas.ladybird"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.thomas.ladybird"
         // Fire OS 7 (the 7.7.x TVs) is Android 9.
         minSdk = 28
+        // Deliberately behind compileSdk: targeting 35+ puts a daily time limit on
+        // dataSync foreground services, and NtfyService has to run all day.
         targetSdk = 34
         versionCode = 2
         versionName = "1.0.1"
@@ -44,10 +46,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 }
 
